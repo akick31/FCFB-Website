@@ -242,3 +242,20 @@ export const buildDrives = (orderedPlays) => {
         };
     });
 };
+
+export const playMoveKind = (play) => {
+    const call = String(play?.play_call || '').toUpperCase();
+    if (call === 'PASS') {
+        return 'pass';
+    }
+    if (
+        call === 'PUNT' ||
+        call.startsWith('FIELD_GOAL') ||
+        call === 'PAT' ||
+        call === 'TWO_POINT' ||
+        call.startsWith('KICKOFF_')
+    ) {
+        return 'kick';
+    }
+    return 'run';
+};

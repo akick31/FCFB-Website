@@ -25,7 +25,9 @@ import { playCallSplit, playCallByDown, fourthDownTendency, kickoffTypeSplit } f
 import { teamHeadToHead, coachHeadToHead, resolveHeadCoach } from '../../utils/headToHead';
 import { humanizeEnumValue } from '../../utils/humanize';
 import { useSeo } from '../../hooks/useSeo';
-import { inputSx, labelSx, primaryButtonSx } from '../../styles/controls';
+import { isUpcomingGame, scheduleIdOf } from '../../components/schedule/matchupPreview';
+import MatchupPreviewDialog from '../../components/schedule/MatchupPreviewDialog';
+import { inputSx, labelSx, primaryButtonSx, secondaryButtonSx } from '../../styles/controls';
 
 const statsRows = (result) => {
     if (Array.isArray(result)) {
@@ -87,11 +89,8 @@ const loadTeamBundle = async (teamName, seasonView, teamRecord, scope) => {
     const scopedPlays =
         seasonView === 'alltime' ? plays : plays.filter((play) => gameMap[play.game_id]?.season === seasonView);
 
-    let record = teamRecord;
-    if (scheduleChain) {
-        const schedule = await scheduleChain;
-        record = computeSeasonRecord(schedule, teamName);
-    }
+    const schedule = scheduleChain ? await scheduleChain : [];
+    const record = scheduleChain ? computeSeasonRecord(schedule, teamName) : teamRecord;
 
     return {
         team: teamName,
@@ -103,6 +102,7 @@ const loadTeamBundle = async (teamName, seasonView, teamRecord, scope) => {
         byDown: playCallByDown(scopedPlays, 'team', teamName),
         fourthDown: fourthDownTendency(scopedPlays, 'team', teamName),
         kickoff: kickoffTypeSplit(scopedPlays, 'team', teamName),
+        schedule,
     };
 };
 
@@ -140,6 +140,7 @@ const MatchupPreview = () => {
     const [teamH2H, setTeamH2H] = useState(null);
     const [coachH2H, setCoachH2H] = useState(null);
     const [spread, setSpread] = useState(null);
+    const [previewMatchup, setPreviewMatchup] = useState(null);
 
     useEffect(() => {
         let active = true;
@@ -411,6 +412,21 @@ const MatchupPreview = () => {
               }))
             : [];
 
+    const upcomingMatchup = useMemo(() => {
+        if (seasonView === 'alltime' || !resultA || !resultB) {
+            return null;
+        }
+        for (const row of [...resultA.schedule, ...resultB.schedule]) {
+            const involvesMatchup =
+                (row.home_team === resultA.team && row.away_team === resultB.team) ||
+                (row.home_team === resultB.team && row.away_team === resultA.team);
+            if (involvesMatchup && isUpcomingGame(row)) {
+                return row;
+            }
+        }
+        return null;
+    }, [resultA, resultB, seasonView]);
+
     return (
         <PageWrap>
             <PageHeading eyebrow="Tools" title="Matchup Previewer" />
@@ -467,6 +483,16 @@ const MatchupPreview = () => {
                         >
                             {loading ? 'Comparing…' : 'Compare'}
                         </Box>
+                        {upcomingMatchup && (
+                            <Box
+                                component="button"
+                                type="button"
+                                onClick={() => setPreviewMatchup(upcomingMatchup)}
+                                sx={secondaryButtonSx}
+                            >
+                                Preview matchup
+                            </Box>
+                        )}
                     </Box>
                     {error && <Alert severity="error">{error}</Alert>}
                 </Box>
@@ -542,6 +568,12 @@ const MatchupPreview = () => {
                     )}
                 </>
             )}
+            <MatchupPreviewDialog
+                open={Boolean(previewMatchup)}
+                scheduleId={previewMatchup ? scheduleIdOf(previewMatchup) : null}
+                title={previewMatchup ? `${previewMatchup.home_team} vs ${previewMatchup.away_team}` : undefined}
+                onClose={() => setPreviewMatchup(null)}
+            />
         </PageWrap>
     );
 };

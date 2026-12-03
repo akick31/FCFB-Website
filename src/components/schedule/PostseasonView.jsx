@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
@@ -8,10 +8,14 @@ import StatusPill from '../ui/StatusPill';
 import TeamMark from '../ui/TeamMark';
 import ConferenceMark from '../ui/ConferenceMark';
 import PlayoffBracket from './PlayoffBracket';
+import MatchupPreviewDialog from './MatchupPreviewDialog';
+import { isUpcomingGame, scheduleIdOf } from './matchupPreview';
 import { conferenceLabel } from '../../hooks/useConferencesMap';
 import { ensureTeam } from '../../hooks/useTeamsMap';
+import { compact, secondaryButtonSx } from '../../styles/controls';
+import { kickoffSummary } from '../../utils/gameSummaries';
 
-const PostseasonRow = ({ game, label, teamsMap }) => {
+const PostseasonRow = ({ game, label, teamsMap, onPreview }) => {
     useEffect(() => {
         ensureTeam(game.home_team);
         ensureTeam(game.away_team);
@@ -49,6 +53,8 @@ const PostseasonRow = ({ game, label, teamsMap }) => {
             </Box>
         </Box>
     );
+    const upcoming = isUpcomingGame(game);
+    const kickoff = kickoffSummary(game);
     return (
         <Box
             component={game.game_id ? Link : 'div'}
@@ -61,7 +67,7 @@ const PostseasonRow = ({ game, label, teamsMap }) => {
                 px: 1.75,
                 py: 1.1,
                 borderBottom: '1px solid var(--line-soft)',
-                cursor: 'pointer',
+                cursor: game.game_id ? 'pointer' : 'default',
                 textDecoration: 'none',
                 color: 'inherit',
                 '&:hover': { background: 'var(--surface-2)' },
@@ -72,6 +78,11 @@ const PostseasonRow = ({ game, label, teamsMap }) => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
                 {side(game.away_team, game.away_score, game.away_score > game.home_score)}
                 {side(game.home_team, game.home_score, homeWin)}
+                {kickoff && (
+                    <Box component="span" sx={{ color: 'var(--text-dim)', fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
+                        {kickoff}
+                    </Box>
+                )}
             </Box>
             <Box
                 sx={{
@@ -88,7 +99,22 @@ const PostseasonRow = ({ game, label, teamsMap }) => {
             >
                 {label}
             </Box>
-            <StatusPill variant={game.finished ? 'final' : 'ghost'}>{game.finished ? 'Final' : 'Upcoming'}</StatusPill>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <StatusPill variant={game.finished ? 'final' : 'ghost'}>
+                    {game.finished ? 'Final' : 'Upcoming'}
+                </StatusPill>
+                {upcoming && (
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={() => onPreview?.(game)}
+                        title="Preview the matchup"
+                        sx={compact(secondaryButtonSx)}
+                    >
+                        Preview
+                    </Box>
+                )}
+            </Box>
         </Box>
     );
 };
@@ -97,6 +123,7 @@ PostseasonRow.propTypes = {
     game: PropTypes.object.isRequired,
     label: PropTypes.node,
     teamsMap: PropTypes.object.isRequired,
+    onPreview: PropTypes.func,
 };
 
 const bowlLabel = (game) => (
@@ -109,6 +136,7 @@ const bowlLabel = (game) => (
 );
 
 const PostseasonView = ({ postseasonSchedule, teamsMap, loading }) => {
+    const [previewGame, setPreviewGame] = useState(null);
     const { rounds, conferenceChampionships, bowls, playoffField } = useMemo(() => {
         const roundMap = {};
         const ccg = [];
@@ -157,6 +185,7 @@ const PostseasonView = ({ postseasonSchedule, teamsMap, loading }) => {
                                 game={game}
                                 teamsMap={teamsMap}
                                 label={bowlLabel(game)}
+                                onPreview={setPreviewGame}
                             />
                         ))}
                     </Panel>
@@ -174,6 +203,7 @@ const PostseasonView = ({ postseasonSchedule, teamsMap, loading }) => {
                                     key={game.game_id || game.id}
                                     game={game}
                                     teamsMap={teamsMap}
+                                    onPreview={setPreviewGame}
                                     label={
                                         <>
                                             <ConferenceMark conference={conference} size={18} />
@@ -188,6 +218,11 @@ const PostseasonView = ({ postseasonSchedule, teamsMap, loading }) => {
                     </Panel>
                 </>
             )}
+            <MatchupPreviewDialog
+                open={Boolean(previewGame)}
+                scheduleId={previewGame ? scheduleIdOf(previewGame) : null}
+                onClose={() => setPreviewGame(null)}
+            />
         </Box>
     );
 };

@@ -114,6 +114,23 @@ test('interrupted job shows unfinished games without claiming success or enablin
     expect(screen.queryByRole('button', { name: /Retry .* failed/ })).toBeNull();
 });
 
+test('schedule rows show the day and kickoff time without the time slot name', async () => {
+    getScheduleBySeasonAndWeek.mockResolvedValue([
+        { id: 1, homeTeam: 'Home', awayTeam: 'Away', started: false, gameDay: 'SATURDAY', timeSlot: 'PRIMETIME' },
+    ]);
+    render(<GameWeek />);
+    await act(async () => {});
+    expect(screen.getByText('Saturday, 7:30 PM ET')).toBeTruthy();
+    expect(screen.queryByText(/primetime/i)).toBeNull();
+});
+
+test('a schedule row without a day or slot leaves the kickoff cell empty', async () => {
+    render(<GameWeek />);
+    await act(async () => {});
+    expect(screen.queryByText('Saturday, 7:30 PM ET')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start week 1' })).toBeTruthy();
+});
+
 test('discarded initialization failure cannot replace the current game week', async () => {
     let rejectOlder;
     getCurrentSeasonOrLatest.mockReturnValueOnce(

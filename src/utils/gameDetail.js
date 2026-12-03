@@ -75,6 +75,24 @@ export const buildScoreSeries = (plays) =>
         clock: formatClock(play.clock),
     }));
 
+export const scoreSeriesDomain = (series) => {
+    let min = Infinity;
+    let max = -Infinity;
+    series.forEach((point) => {
+        [point.home, point.away].forEach((value) => {
+            if (value == null || !Number.isFinite(value)) {
+                return;
+            }
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+        });
+    });
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
+        return [0, 1];
+    }
+    return [min, max];
+};
+
 export const quarterBoundaries = (series) => {
     const marks = [];
     let previous = null;

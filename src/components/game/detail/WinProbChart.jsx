@@ -17,9 +17,8 @@ const xOf = (index, count) => PAD_L + (index * (W - PAD_L - PAD_R)) / (count - 1
 const yOf = (value) => PAD_T + (value / 100) * (H - PAD_T - PAD_B);
 const sideOf = (value) => (value >= 50 ? 1 : 0);
 
-const buildSegments = (series) => {
-    const count = series.length;
-    const points = series.map((point, i) => [xOf(i, count), point.homeWinProb]);
+const buildSegments = (shown, count) => {
+    const points = shown.map((point, i) => [xOf(i, count), point.homeWinProb]);
     const segments = [];
     let current = { side: sideOf(points[0][1]), points: [points[0]] };
     for (let i = 1; i < points.length; i += 1) {
@@ -58,7 +57,7 @@ const WinShare = ({ mark, percent, alignEnd = false }) => (
 
 WinShare.propTypes = { mark: PropTypes.object, percent: PropTypes.number.isRequired, alignEnd: PropTypes.bool };
 
-const WinProbChart = ({ series, homeMark, awayMark, quarterMarks }) => {
+const WinProbChart = ({ series, homeMark, awayMark, quarterMarks, visibleCount }) => {
     const [hover, setHover] = useState(null);
     const { mode } = useColorMode();
     const background = TOKENS[mode].surface;
@@ -69,8 +68,11 @@ const WinProbChart = ({ series, homeMark, awayMark, quarterMarks }) => {
     }
 
     const count = series.length;
-    const segments = buildSegments(series);
+    const visible = Math.max(1, Math.min(visibleCount ?? count, count));
+    const shown = series.slice(0, visible);
+    const segments = buildSegments(shown, count);
     const midY = yOf(50).toFixed(1);
+    const markerX = visible < count ? xOf(visible - 1, count) : null;
     const homeAbbr = homeMark?.abbreviation;
     const awayAbbr = awayMark?.abbreviation;
 
@@ -81,14 +83,14 @@ const WinProbChart = ({ series, homeMark, awayMark, quarterMarks }) => {
         const clientX = (event.touches ? event.touches[0].clientX : event.clientX) - rect.left;
         let t = (clientX / rect.width - plotLeft) / (plotRight - plotLeft);
         t = Math.max(0, Math.min(1, t));
-        const index = Math.round(t * (count - 1));
+        const index = Math.min(Math.round(t * (count - 1)), visible - 1);
         const left = (plotLeft + (index / (count - 1)) * (plotRight - plotLeft)) * rect.width;
         setHover({ index, left, width: rect.width });
     };
 
     const point = hover ? series[hover.index] : null;
 
-    const latestHome = series[count - 1].homeWinProb;
+    const latestHome = series[visible - 1].homeWinProb;
 
     return (
         <Box>
@@ -156,32 +158,34 @@ const WinProbChart = ({ series, homeMark, awayMark, quarterMarks }) => {
                     >
                         50%
                     </text>
-                    {quarterMarks.map((mark) => {
-                        const x = xOf(mark.index, count);
-                        return (
-                            <g key={mark.index}>
-                                <line
-                                    x1={x.toFixed(1)}
-                                    x2={x.toFixed(1)}
-                                    y1={PAD_T}
-                                    y2={H - PAD_B}
-                                    stroke="var(--line)"
-                                    strokeDasharray="3 3"
-                                    opacity="0.6"
-                                />
-                                <text
-                                    x={x.toFixed(1)}
-                                    y={H - 6}
-                                    textAnchor="middle"
-                                    fill="var(--text-dim)"
-                                    fontSize="9"
-                                    fontWeight="700"
-                                >
-                                    {mark.label}
-                                </text>
-                            </g>
-                        );
-                    })}
+                    {quarterMarks
+                        .filter((mark) => mark.index < visible && (markerX == null || mark.index !== visible - 1))
+                        .map((mark) => {
+                            const x = xOf(mark.index, count);
+                            return (
+                                <g key={mark.index}>
+                                    <line
+                                        x1={x.toFixed(1)}
+                                        x2={x.toFixed(1)}
+                                        y1={PAD_T}
+                                        y2={H - PAD_B}
+                                        stroke="var(--line)"
+                                        strokeDasharray="3 3"
+                                        opacity="0.6"
+                                    />
+                                    <text
+                                        x={x.toFixed(1)}
+                                        y={H - 6}
+                                        textAnchor="middle"
+                                        fill="var(--text-dim)"
+                                        fontSize="9"
+                                        fontWeight="700"
+                                    >
+                                        {mark.label}
+                                    </text>
+                                </g>
+                            );
+                        })}
                     {segments.map((segment, i) => (
                         <polyline
                             key={i}
@@ -191,6 +195,24 @@ const WinProbChart = ({ series, homeMark, awayMark, quarterMarks }) => {
                             strokeWidth="2.6"
                         />
                     ))}
+                    {markerX != null && (
+                        <g>
+                            <line
+                                x1={markerX.toFixed(1)}
+                                x2={markerX.toFixed(1)}
+                                y1={PAD_T}
+                                y2={H - PAD_B}
+                                stroke="var(--brand)"
+                                strokeDasharray="3 3"
+                            />
+                            <circle
+                                cx={markerX.toFixed(1)}
+                                cy={yOf(series[visible - 1].homeWinProb).toFixed(1)}
+                                r={4}
+                                fill="var(--brand)"
+                            />
+                        </g>
+                    )}
                 </Box>
                 {point && (
                     <>
@@ -244,6 +266,7 @@ WinProbChart.propTypes = {
     homeMark: PropTypes.object,
     awayMark: PropTypes.object,
     quarterMarks: PropTypes.array.isRequired,
+    visibleCount: PropTypes.number,
 };
 
 export default WinProbChart;

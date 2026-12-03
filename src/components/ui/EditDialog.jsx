@@ -4,8 +4,9 @@ import PropTypes from 'prop-types';
 import PageTabs from './PageTabs';
 import { secondaryButtonSx } from '../../styles/controls';
 
-const EditDialog = ({ open, title, onClose, actions, maxWidth = 'md', tabs, children }) => {
+const EditDialog = ({ open, title, onClose, actions, maxWidth = 'md', tabs, children, titleAboveActions }) => {
     const phone = useMediaQuery('(max-width:900px)');
+    const stacked = Boolean(phone && titleAboveActions);
     const [activeTab, setActiveTab] = useState(tabs?.[0]?.value);
     const shownTab = tabs?.find((tab) => tab.value === activeTab) || tabs?.[0];
     return (
@@ -25,9 +26,25 @@ const EditDialog = ({ open, title, onClose, actions, maxWidth = 'md', tabs, chil
         >
             <DialogTitle
                 component="div"
-                sx={{ display: 'flex', alignItems: 'center', gap: '12px', pb: tabs ? 0 : undefined }}
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    pb: tabs ? 0 : undefined,
+                    flexWrap: stacked ? 'wrap' : 'nowrap',
+                }}
             >
-                <Box component="h2" sx={{ m: 0, flex: 1, minWidth: 0, font: 'inherit', fontWeight: 800 }}>
+                <Box
+                    component="h2"
+                    sx={{
+                        m: 0,
+                        flex: stacked ? undefined : 1,
+                        width: stacked ? '100%' : undefined,
+                        minWidth: 0,
+                        font: 'inherit',
+                        fontWeight: 800,
+                    }}
+                >
                     {title}
                 </Box>
                 {actions}
@@ -62,6 +79,7 @@ EditDialog.propTypes = {
         })
     ),
     children: PropTypes.node,
+    titleAboveActions: PropTypes.bool,
 };
 
 export default EditDialog;

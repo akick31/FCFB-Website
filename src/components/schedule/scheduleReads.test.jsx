@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React from 'react';
 import { renderToString } from 'react-dom/server.node';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import TeamSchedule from './TeamSchedule';
 import ConferenceGrid from './ConferenceGrid';
 import PlayoffBracket from './PlayoffBracket';
@@ -60,6 +60,21 @@ test('conference effects request visible opponents without unrelated or postseas
         />
     );
     expect(ensureTeam.mock.calls).toEqual([['Home'], ['Away']]);
+});
+
+test('team schedule rows show the kickoff only when the row carries a day or slot', () => {
+    const withKickoff = { ...game, id: 2, game_id: 5, game_day: 'SATURDAY', time_slot: 'PRIMETIME' };
+    render(<TeamSchedule {...teamProps} schedule={[withKickoff, { ...game, week: 2 }]} />);
+    expect(screen.getAllByText('Saturday, 7:30 PM ET')).toHaveLength(1);
+});
+
+test('conference week cells show the kickoff only when the row carries a day or slot', () => {
+    const { rerender } = render(
+        <ConferenceGrid {...gridProps} schedule={[{ ...game, game_day: 'SATURDAY', time_slot: 'PRIMETIME' }]} />
+    );
+    expect(screen.getByText('Sat 7:30 PM ET')).toBeTruthy();
+    rerender(<ConferenceGrid {...gridProps} schedule={[game]} />);
+    expect(screen.queryByText('Sat 7:30 PM ET')).toBeNull();
 });
 
 test('a closed open-team dialog does not trigger lookups', () => {

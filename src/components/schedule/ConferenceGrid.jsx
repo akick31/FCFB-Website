@@ -4,14 +4,18 @@ import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import TeamMark from '../ui/TeamMark';
 import OpenTeamsDialog from './OpenTeamsDialog';
+import MatchupPreviewDialog from './MatchupPreviewDialog';
+import { isUpcomingGame, scheduleIdOf } from './matchupPreview';
 import { ensureTeam } from '../../hooks/useTeamsMap';
 import { camelOrSnakeField } from '../../utils/fieldHelper';
+import { kickoffSummary } from '../../utils/gameSummaries';
 
 const REGULAR_WEEKS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 const ConferenceGrid = ({ conferenceTeams, allTeams, schedule, teamsMap, loading, selectedConference }) => {
     const isIndependent = selectedConference === 'FBS_INDEPENDENT';
     const [openDialog, setOpenDialog] = useState(null);
+    const [previewGame, setPreviewGame] = useState(null);
 
     const scheduledNamesByWeek = useMemo(() => {
         const map = {};
@@ -56,9 +60,12 @@ const ConferenceGrid = ({ conferenceTeams, allTeams, schedule, teamsMap, loading
                     us: home ? game.home_score : game.away_score,
                     them: home ? game.away_score : game.home_score,
                     finished: game.finished,
+                    upcoming: isUpcomingGame(game),
+                    scheduleId: scheduleIdOf(game),
                     gameId: game.game_id,
                     isConference: game.game_type === 'CONFERENCE_GAME',
                     isNeutralSite: Boolean(camelOrSnakeField(game, 'neutralSite', 'neutral_site')),
+                    kickoff: kickoffSummary(game, { short: true }),
                 };
             });
         }
@@ -269,8 +276,9 @@ const ConferenceGrid = ({ conferenceTeams, allTeams, schedule, teamsMap, loading
                                                 sx={{
                                                     position: 'relative',
                                                     display: 'inline-flex',
+                                                    flexDirection: 'column',
                                                     alignItems: 'center',
-                                                    gap: '3px',
+                                                    gap: '2px',
                                                     justifyContent: 'center',
                                                     cursor: cell.gameId ? 'pointer' : 'default',
                                                     textDecoration: 'none',
@@ -313,24 +321,71 @@ const ConferenceGrid = ({ conferenceTeams, allTeams, schedule, teamsMap, loading
                                                         }}
                                                     />
                                                 )}
-                                                {!cell.home && (
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                                                    {!cell.home && (
+                                                        <Box
+                                                            component="span"
+                                                            sx={{ color: 'var(--text-dim)', fontSize: '0.62rem' }}
+                                                        >
+                                                            @
+                                                        </Box>
+                                                    )}
+                                                    <TeamMark team={markFor(cell.opp)} size={18} />
+                                                    {cell.finished && (
+                                                        <Box
+                                                            component="b"
+                                                            sx={{
+                                                                fontSize: '0.62rem',
+                                                                color: win ? 'var(--field)' : 'var(--live)',
+                                                            }}
+                                                        >
+                                                            {win ? 'W' : 'L'}
+                                                        </Box>
+                                                    )}
+                                                </Box>
+                                                {cell.kickoff && (
                                                     <Box
                                                         component="span"
-                                                        sx={{ color: 'var(--text-dim)', fontSize: '0.62rem' }}
-                                                    >
-                                                        @
-                                                    </Box>
-                                                )}
-                                                <TeamMark team={markFor(cell.opp)} size={18} />
-                                                {cell.finished && (
-                                                    <Box
-                                                        component="b"
                                                         sx={{
-                                                            fontSize: '0.62rem',
-                                                            color: win ? 'var(--field)' : 'var(--live)',
+                                                            color: 'var(--text-dim)',
+                                                            fontSize: '0.58rem',
+                                                            lineHeight: 1.2,
                                                         }}
                                                     >
-                                                        {win ? 'W' : 'L'}
+                                                        {cell.kickoff}
+                                                    </Box>
+                                                )}
+                                                {cell.upcoming && (
+                                                    <Box
+                                                        component="button"
+                                                        type="button"
+                                                        onClick={(event) => {
+                                                            event.preventDefault();
+                                                            event.stopPropagation();
+                                                            setPreviewGame({ id: cell.scheduleId });
+                                                        }}
+                                                        title="Preview the matchup"
+                                                        sx={{
+                                                            font: 'inherit',
+                                                            fontSize: '0.6rem',
+                                                            fontWeight: 700,
+                                                            color: 'var(--text-dim)',
+                                                            background: 'transparent',
+                                                            border: 0,
+                                                            cursor: 'pointer',
+                                                            borderRadius: 'var(--r-sm)',
+                                                            px: '4px',
+                                                            '&:hover': {
+                                                                background: 'var(--surface-2)',
+                                                                color: 'var(--brand)',
+                                                            },
+                                                            '&:focus-visible': {
+                                                                outline: '2px solid var(--brand)',
+                                                                outlineOffset: '1px',
+                                                            },
+                                                        }}
+                                                    >
+                                                        Preview
                                                     </Box>
                                                 )}
                                             </Box>
@@ -348,6 +403,11 @@ const ConferenceGrid = ({ conferenceTeams, allTeams, schedule, teamsMap, loading
                 teams={openTeamsForDialog}
                 teamsMap={teamsMap}
                 onClose={() => setOpenDialog(null)}
+            />
+            <MatchupPreviewDialog
+                open={Boolean(previewGame)}
+                scheduleId={previewGame ? scheduleIdOf(previewGame) : null}
+                onClose={() => setPreviewGame(null)}
             />
         </Box>
     );

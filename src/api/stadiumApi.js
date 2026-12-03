@@ -162,3 +162,44 @@ export const getGameField = (gameId) => {
     }
     return gameFieldRequests.get(gameId);
 };
+
+const matchupPreviewRequests = new Map();
+
+const loadMatchupPreview = async (scheduleId, view) => {
+    const response = await apiClient.get('/appearance-preview/matchup', {
+        params: { scheduleId, view },
+        responseType: 'blob',
+    });
+    return {
+        url: URL.createObjectURL(response.data),
+        width: Number(response.headers['x-field-width']) || null,
+        height: Number(response.headers['x-field-height']) || null,
+        margin: Number(response.headers['x-field-margin']) || null,
+    };
+};
+
+export const getMatchupPreview = (scheduleId, view) => {
+    const key = `${scheduleId}:${view}`;
+    if (!matchupPreviewRequests.has(key)) {
+        const request = loadMatchupPreview(scheduleId, view).catch((error) => {
+            matchupPreviewRequests.delete(key);
+            throw failure(error, 'Failed to load the matchup preview');
+        });
+        matchupPreviewRequests.set(key, request);
+    }
+    return matchupPreviewRequests.get(key);
+};
+
+export const releaseMatchupPreview = (scheduleId, view) => {
+    const key = `${scheduleId}:${view}`;
+    const request = matchupPreviewRequests.get(key);
+    matchupPreviewRequests.delete(key);
+    if (request) {
+        // The request may still be in flight when the dialog closes, so the
+        // URL is revoked once the promise settles rather than only on success.
+        request.then(
+            (preview) => URL.revokeObjectURL(preview.url),
+            () => {}
+        );
+    }
+};

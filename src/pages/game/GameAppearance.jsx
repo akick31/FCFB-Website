@@ -3,8 +3,9 @@ import { Box, Alert, CircularProgress } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useParams, useNavigate } from 'react-router-dom';
 import PageWrap from '../../components/layout/PageWrap';
-import PageHeading from '../../components/ui/PageHeading';
 import BackButton from '../../components/ui/BackButton';
+import PageTabs from '../../components/ui/PageTabs';
+import AppearanceHeader from '../../components/appearance/editor/AppearanceHeader';
 import AppearanceEditor from '../../components/team/appearance/AppearanceEditor';
 import GameStadiumPanel from '../../components/stadium/GameStadiumPanel';
 import { TEAM_FIELD_SECTIONS } from '../../components/team/appearance/appearanceSections';
@@ -12,6 +13,11 @@ import { getGameById } from '../../api/gameApi';
 import { getTeamColors } from '../../api/teamAppearanceApi';
 import { getGameField, updateGameField } from '../../api/fieldAppearanceApi';
 import { checkIfUserIsAdmin } from '../../utils/utils';
+
+const GAME_TABS = [
+    { value: 'field', label: 'Field' },
+    { value: 'stadium', label: 'Stadium' },
+];
 
 const GameAppearance = () => {
     const { gameId } = useParams();
@@ -22,6 +28,7 @@ const GameAppearance = () => {
     const [colors, setColors] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [tab, setTab] = useState('field');
     const loadScopeRef = useRef(null);
 
     useEffect(() => {
@@ -85,45 +92,53 @@ const GameAppearance = () => {
 
     return (
         <PageWrap>
-            <BackButton onBack={() => navigate(`/game-details/${gameId}`)} />
-            <PageHeading eyebrow={`${game.away_team} at ${game.home_team}`} title="Game appearance" />
+            <AppearanceHeader
+                onBack={() => navigate(`/game-details/${gameId}`)}
+                title={`${game.away_team} at ${game.home_team}`}
+                subtitle="Game appearance"
+            />
+            <PageTabs value={tab} onChange={setTab} options={GAME_TABS} ariaLabel="Game appearance section" />
             {isFinal && (
-                <Alert severity="info" sx={{ mb: '16px' }}>
+                <Alert severity="info" sx={{ mb: '10px', py: 0 }}>
                     This game is final. Its field is frozen and can no longer be changed.
                 </Alert>
             )}
             {!isAdmin && (
-                <Alert severity="info" sx={{ mb: '16px' }}>
+                <Alert severity="info" sx={{ mb: '10px', py: 0 }}>
                     Only admins or commissioners can change a game&apos;s field.
                 </Alert>
             )}
-            <GameStadiumPanel
-                gameId={gameId}
-                venue={game.venue}
-                homeTeam={game.home_team}
-                awayTeam={game.away_team}
-                canEdit={canEdit}
-                onChanged={(venue) => setGame((current) => ({ ...current, venue }))}
-            />
-            {field && (
-                <AppearanceEditor
-                    team={game.home_team}
-                    view="FIELD"
-                    half="field"
-                    sections={TEAM_FIELD_SECTIONS}
-                    source={field}
-                    teamColors={colors}
-                    wallTextDefault={game.home_team}
+            <Box sx={{ display: tab === 'stadium' ? 'block' : 'none' }}>
+                <GameStadiumPanel
+                    gameId={gameId}
+                    venue={game.venue}
+                    homeTeam={game.home_team}
+                    awayTeam={game.away_team}
                     canEdit={canEdit}
-                    onSave={async (payload) => {
-                        const scope = loadScopeRef.current;
-                        const savedField = await updateGameField(gameId, payload);
-                        if (scope.active) {
-                            setField(savedField);
-                        }
-                        return savedField;
-                    }}
+                    onChanged={(venue) => setGame((current) => ({ ...current, venue }))}
                 />
+            </Box>
+            {field && (
+                <Box sx={{ display: tab === 'field' ? 'block' : 'none' }}>
+                    <AppearanceEditor
+                        team={game.home_team}
+                        view="FIELD"
+                        half="field"
+                        sections={TEAM_FIELD_SECTIONS}
+                        source={field}
+                        teamColors={colors}
+                        wallTextDefault={game.home_team}
+                        canEdit={canEdit}
+                        onSave={async (payload) => {
+                            const scope = loadScopeRef.current;
+                            const savedField = await updateGameField(gameId, payload);
+                            if (scope.active) {
+                                setField(savedField);
+                            }
+                            return savedField;
+                        }}
+                    />
+                </Box>
             )}
         </PageWrap>
     );

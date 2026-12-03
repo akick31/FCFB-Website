@@ -67,7 +67,7 @@ const GameStadiumPanel = ({ gameId, venue, homeTeam, awayTeam, canEdit, onChange
                         )}
                     </Box>
                     <Box sx={{ color: 'var(--text-dim)', fontSize: '0.7rem' }}>
-                        Changes where this game is played everywhere it shows up. The field below stays this game&apos;s
+                        Changes where this game is played everywhere it shows up. The Field tab stays this game&apos;s
                         own.
                     </Box>
                 </Box>

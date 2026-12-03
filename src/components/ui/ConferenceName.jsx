@@ -6,7 +6,7 @@ import { conferenceLabel } from '../../hooks/useConferencesMap';
 
 const ConferenceName = ({ code, label, size = 16, sx }) => (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0, ...sx }}>
-        <ConferenceMark conference={code} size={size} />
+        <ConferenceMark conference={code} size={size} decorative />
         <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {label ?? conferenceLabel(code)}
         </Box>

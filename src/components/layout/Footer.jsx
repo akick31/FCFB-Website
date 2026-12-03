@@ -5,7 +5,12 @@ import { Code, Coffee, MailOutline } from '@mui/icons-material';
 import PropTypes from 'prop-types';
 import ContactDialog from './ContactDialog';
 
-const linkSx = { color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 700, '&:hover': { color: 'var(--brand)' } };
+const linkSx = {
+    color: 'var(--text-muted)',
+    textDecoration: 'none',
+    fontWeight: 700,
+    '&:hover': { color: 'var(--brand)' },
+};
 const iconLinkSx = { ...linkSx, display: 'inline-flex', alignItems: 'center', gap: 0.5 };
 
 const Footer = ({ user }) => {

@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import TeamName from '../ui/TeamName';
+import WeatherBadge from '../ui/WeatherBadge';
 import GameTypeLabel from '../game/cards/GameTypeLabel';
 import useLivePlay from '../../hooks/useLivePlay';
 import { useTeamsMap } from '../../hooks/useTeamsMap';
@@ -10,6 +11,8 @@ import { useColorMode } from '../../context/ColorModeContext';
 import { matchupColorsFor } from '../../utils/chartColor';
 import { homeWinProbability } from '../../utils/winProbability';
 import { describePlay } from '../../utils/formatPlay';
+import { weatherConditionLabel } from '../../constants/gameEnums';
+import { kickoffSummary } from '../../utils/gameSummaries';
 import { formatBallLocationWithTeam, isGameOngoing } from '../game/scoreboard/utils/scoreboardFormatters';
 import { formatDownAndDistance, formatScoreboardQuarter } from '../../utils/gameUtils';
 
@@ -110,6 +113,8 @@ const HomeGameRow = ({ game }) => {
             : null;
     const lastPlay =
         ongoing && play ? describePlay(play, { homeName: game.home_team, awayName: game.away_team }) : null;
+    const kickoff = kickoffSummary(game);
+    const hasWeather = weatherConditionLabel(game.weather_condition) !== undefined;
     return (
         <Box
             component={game.game_id ? Link : 'div'}
@@ -176,9 +181,25 @@ const HomeGameRow = ({ game }) => {
                         )}
                     </>
                 ) : (
-                    <Box sx={dimSx}>
-                        <GameTypeLabel game={game} homeTeam={home} />
-                    </Box>
+                    <>
+                        <Box sx={dimSx}>
+                            <GameTypeLabel game={game} homeTeam={home} />
+                        </Box>
+                        {(kickoff || hasWeather) && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {kickoff && (
+                                    <Box component="span" sx={{ ...dimSx, whiteSpace: 'nowrap' }}>
+                                        {kickoff}
+                                    </Box>
+                                )}
+                                <WeatherBadge
+                                    condition={game.weather_condition}
+                                    temperatureF={game.temperature_f}
+                                    windMph={game.wind_mph}
+                                />
+                            </Box>
+                        )}
+                    </>
                 )}
             </Box>
         </Box>

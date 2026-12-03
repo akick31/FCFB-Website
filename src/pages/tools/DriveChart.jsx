@@ -16,7 +16,13 @@ import { useColorMode } from '../../context/ColorModeContext';
 import { matchupColorsFor } from '../../utils/chartColor';
 import { getFilteredGames, getGameById } from '../../api/gameApi';
 import { getAllPlaysByGameId } from '../../api/playApi';
-import { buildWinProbSeries, buildScoreSeries, quarterBoundaries, formatClock } from '../../utils/gameDetail';
+import {
+    buildWinProbSeries,
+    buildScoreSeries,
+    quarterBoundaries,
+    formatClock,
+    scoreSeriesDomain,
+} from '../../utils/gameDetail';
 import { orderPlaysChronologically, buildDrives } from '../../utils/driveChart';
 import { describePlay, formatDownDistanceSpot } from '../../utils/formatPlay';
 import { useSeo } from '../../hooks/useSeo';
@@ -124,7 +130,7 @@ const DriveChart = () => {
 
     useEffect(() => {
         setPlaying(false);
-        setIndex(0);
+        setIndex(Math.max(0, orderedPlays.length - 1));
     }, [orderedPlays]);
 
     useEffect(() => {
@@ -213,11 +219,24 @@ const DriveChart = () => {
     const wpSeries = useMemo(() => buildWinProbSeries(orderedPlays), [orderedPlays]);
     const scoreSeries = useMemo(() => buildScoreSeries(orderedPlays), [orderedPlays]);
     const wpMarks = useMemo(() => quarterBoundaries(wpSeries), [wpSeries]);
+    const scoreDomain = useMemo(() => scoreSeriesDomain(scoreSeries), [scoreSeries]);
     const drives = useMemo(() => buildDrives(allOrderedPlays), [allOrderedPlays]);
     const [tab, setTab] = useState('charts');
 
     const currentPlay = orderedPlays[index] || null;
     const atEnd = index >= orderedPlays.length - 1;
+
+    const liveDrive = useMemo(() => {
+        if (!currentPlay) {
+            return null;
+        }
+        const owning = drives.find((drive) => drive.plays.some((play) => play.play_id === currentPlay.play_id));
+        if (!owning) {
+            return null;
+        }
+        const cut = owning.plays.findIndex((play) => play.play_id === currentPlay.play_id) + 1;
+        return { ...owning, plays: owning.plays.slice(0, cut) };
+    }, [drives, currentPlay]);
 
     return (
         <PageWrap>
@@ -304,6 +323,7 @@ const DriveChart = () => {
                                             homeMark={homeMark}
                                             awayMark={awayMark}
                                             quarterMarks={wpMarks}
+                                            visibleCount={index + 1}
                                         />
                                     </Box>
                                 </Panel>
@@ -315,6 +335,8 @@ const DriveChart = () => {
                                             awayColor={awayColor}
                                             homeAbbr={homeMark?.abbreviation}
                                             awayAbbr={awayMark?.abbreviation}
+                                            visibleCount={index + 1}
+                                            domain={scoreDomain}
                                         />
                                     </Box>
                                 </Panel>
@@ -341,8 +363,12 @@ const DriveChart = () => {
                                             <Box
                                                 component="button"
                                                 type="button"
-                                                onClick={() => setPlaying((p) => !p)}
-                                                disabled={atEnd && !playing}
+                                                onClick={() => {
+                                                    if (!playing && atEnd) {
+                                                        setIndex(0);
+                                                    }
+                                                    setPlaying((p) => !p);
+                                                }}
                                                 sx={ctrlBtnSx}
                                             >
                                                 {playing ? 'Pause' : 'Play'}
@@ -424,6 +450,25 @@ const DriveChart = () => {
                                     </Box>
                                 </Panel>
                             </Box>
+
+                            <Panel header="Current drive" sx={{ mt: '16px' }}>
+                                <Box sx={{ p: 2 }}>
+                                    {liveDrive ? (
+                                        <DriveFieldChart
+                                            drive={liveDrive}
+                                            gameId={game.game_id}
+                                            homeMark={homeMark}
+                                            awayMark={awayMark}
+                                            live
+                                            animationSpeed={speed}
+                                        />
+                                    ) : (
+                                        <Box sx={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                                            Not part of a drive
+                                        </Box>
+                                    )}
+                                </Box>
+                            </Panel>
                         </>
                     )}
                     {tab === 'drives' && (

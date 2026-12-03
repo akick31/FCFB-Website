@@ -38,3 +38,19 @@ test('a finished game shows Final and no possession marker', () => {
     expect(screen.getByText('Final')).toBeTruthy();
     expect(screen.queryByLabelText('Has the ball')).toBeNull();
 });
+
+test('the status line carries the weather summary only when the game has weather', () => {
+    render(
+        <CompactGameTile
+            game={{
+                ...game,
+                game_status: 'FINAL',
+                weather_condition: 'PARTLY_CLOUDY',
+                temperature_f: 61,
+                wind_mph: 8,
+            }}
+        />
+    );
+    expect(screen.getByTitle('Partly Cloudy, 61°F, wind 8 mph')).toBeTruthy();
+    expect(screen.getByText('61°')).toBeTruthy();
+});

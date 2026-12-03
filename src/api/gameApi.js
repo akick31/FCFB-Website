@@ -216,3 +216,32 @@ export const unchewGameByGameId = async (gameId) => {
         throw new Error('An unexpected error occurred while taking game out of chew mode');
     }
 };
+
+export const setGameWeather = async (gameId, weather) => {
+    try {
+        const response = await apiClient.put('/game/weather', weather, { params: { gameId } });
+        return response.data;
+    } catch (error) {
+        console.error('Failed to set game weather:');
+        if (error.response) {
+            if (error.response.status === 409) {
+                throw new Error(error.response.data.error || 'The venue is indoor, so weather cannot be set.');
+            }
+            throw new Error(error.response.data.error || 'Failed to set game weather');
+        }
+        throw new Error('An unexpected error occurred while setting game weather');
+    }
+};
+
+export const resetGameWeather = async (gameId) => {
+    try {
+        const response = await apiClient.delete('/game/weather', { params: { gameId } });
+        return response.data;
+    } catch (error) {
+        console.error('Failed to reset game weather:');
+        if (error.response) {
+            throw new Error(error.response.data.error || 'Failed to reset game weather');
+        }
+        throw new Error('An unexpected error occurred while resetting game weather');
+    }
+};

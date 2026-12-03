@@ -5,7 +5,7 @@ import { conferenceLabel, conferenceLogo, conferenceLogoDark } from '../../hooks
 import { useColorMode } from '../../context/ColorModeContext';
 import fcfbLogo from '../../assets/graphics/main_logo.png';
 
-const ConferenceMark = ({ conference, size = 22 }) => {
+const ConferenceMark = ({ conference, size = 22, decorative = false }) => {
     const { mode } = useColorMode();
     const label = conferenceLabel(conference);
     const logo = conferenceLogo(conference);
@@ -23,16 +23,25 @@ const ConferenceMark = ({ conference, size = 22 }) => {
 
     const src = candidates[index] || fcfbLogo;
     const title = conference ? label : 'No conference';
+    const needsLightBacking = mode === 'dark' && Boolean(logo) && logoDark === logo;
 
     return (
         <Box
             component="span"
             title={title}
-            sx={{ display: 'inline-flex', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+            sx={{
+                display: 'inline-flex',
+                width: size,
+                height: size,
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxSizing: 'border-box',
+                ...(needsLightBacking && { backgroundColor: '#fff', borderRadius: '4px', padding: '2px' }),
+            }}
         >
             <img
                 src={src}
-                alt={title}
+                alt={decorative ? '' : title}
                 onError={() => setIndex((current) => current + 1)}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
@@ -43,6 +52,7 @@ const ConferenceMark = ({ conference, size = 22 }) => {
 ConferenceMark.propTypes = {
     conference: PropTypes.string,
     size: PropTypes.number,
+    decorative: PropTypes.bool,
 };
 
 export default ConferenceMark;

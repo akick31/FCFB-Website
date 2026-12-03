@@ -14,6 +14,8 @@ import { useTeamsMap, toEntry } from '../../hooks/useTeamsMap';
 import { useVenuesMap } from '../../hooks/useVenuesMap';
 import { useColorMode } from '../../context/ColorModeContext';
 import { formatOffensivePlaybook, formatDefensivePlaybook } from '../../utils/formatText';
+import { WEATHER_ICONS } from '../../components/ui/WeatherBadge';
+import { kickoffSummary, weatherSummary } from '../../utils/gameSummaries';
 import GameStatComparison from '../../components/game/detail/GameStatComparison';
 import DrivesTable from '../../components/game/detail/DrivesTable';
 import { gameTypeName, buildWinProbSeries, buildScoreSeries, quarterBoundaries } from '../../utils/gameDetail';
@@ -42,6 +44,21 @@ const unwrap = (result) => {
 const rankLabel = (rank) => (rank && rank <= 25 ? `#${rank}` : 'Unranked');
 
 const markFrom = (teamsMap, name, teamObject) => teamsMap[name] || (teamObject ? toEntry(teamObject) : { name });
+
+const WeatherSummary = ({ condition, text }) => {
+    const Icon = WEATHER_ICONS[condition];
+    return (
+        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            {Icon && <Icon sx={{ fontSize: '1rem', color: 'var(--text-muted)' }} aria-hidden />}
+            {text}
+        </Box>
+    );
+};
+
+WeatherSummary.propTypes = {
+    condition: PropTypes.string,
+    text: PropTypes.string.isRequired,
+};
 
 const computeTeamSeasonRecord = (scheduleRows, teamName) => {
     let wins = 0;
@@ -297,6 +314,8 @@ const GameDetails = ({ isAdmin }) => {
             : game.coin_toss_winner === 'AWAY'
               ? awayMark?.abbreviation
               : null;
+    const kickoffText = kickoffSummary(game);
+    const weatherText = weatherSummary(game);
     const detailRows = [
         [
             'Coin toss',
@@ -305,6 +324,10 @@ const GameDetails = ({ isAdmin }) => {
                 : '-',
         ],
         ['TV', game.tv_channel || '-'],
+        ...(kickoffText ? [['Kickoff', kickoffText]] : []),
+        ...(weatherText
+            ? [['Weather', <WeatherSummary key="weather" condition={game.weather_condition} text={weatherText} />]]
+            : []),
         ['Vegas spread', scoreboard.spreadText || '-'],
         ['Plays', game.num_plays || '-'],
         ['Game type', gameTypeName(game.game_type)],

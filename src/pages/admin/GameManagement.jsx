@@ -23,7 +23,13 @@ import { getAllTeams } from '../../api/teamApi';
 import { isRealTeam } from '../../utils/teamDataUtils';
 import useFilteredGames from '../../hooks/useFilteredGames';
 import useGameWeekStarter from '../../hooks/useGameWeekStarter';
-import { GAME_TYPES, GAME_STATUSES, GAME_TYPE_DESCRIPTIONS, GAME_STATUS_DESCRIPTIONS } from '../../constants/gameEnums';
+import {
+    GAME_TYPES,
+    GAME_STATUSES,
+    GAME_TYPE_DESCRIPTIONS,
+    GAME_STATUS_DESCRIPTIONS,
+    DEFAULT_PLATFORM,
+} from '../../constants/gameEnums';
 import { weekLabel } from '../../utils/formatText';
 import { compact, primaryButtonSx, secondaryButtonSx } from '../../styles/controls';
 
@@ -199,6 +205,8 @@ const GameManagement = () => {
                 gameType: 'SCRIMMAGE',
                 season: filters.season,
                 week: filters.week,
+                homePlatform: DEFAULT_PLATFORM,
+                awayPlatform: DEFAULT_PLATFORM,
                 homeOffensivePlaybook: 'PRO',
                 awayOffensivePlaybook: 'PRO',
                 homeDefensivePlaybook: 'FOUR_THREE',
@@ -248,7 +256,7 @@ const GameManagement = () => {
         setLoading(true);
         setError(null);
         try {
-            await startGame({ ...startGameData });
+            await startGame({ ...startGameData, homePlatform: DEFAULT_PLATFORM, awayPlatform: DEFAULT_PLATFORM });
             setSuccess('Game started successfully!');
             setStartGameData({
                 subdivision: 'FCFB',

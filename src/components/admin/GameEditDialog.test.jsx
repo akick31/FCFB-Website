@@ -2,7 +2,7 @@
 import React, { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import GameEditDialog from './GameEditDialog';
-import { getGameById, updateGame, restartGame } from '../../api/gameApi';
+import { getGameById, updateGame, restartGame, setGameWeather, resetGameWeather } from '../../api/gameApi';
 import { getAllPlaysByGameId, rollbackPlay } from '../../api/playApi';
 import { generateGameStats } from '../../api/gameStatsApi.jsx';
 
@@ -10,14 +10,21 @@ let mockGameId;
 const EditGame = () => <GameEditDialog gameId={mockGameId} onClose={() => {}} />;
 jest.mock('../ui/TeamMark', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../hooks/useTeamsMap', () => ({ useTeamsMap: () => ({}) }));
-jest.mock('../../api/gameApi', () => ({ getGameById: jest.fn(), updateGame: jest.fn(), restartGame: jest.fn() }));
+jest.mock('../../api/gameApi', () => ({
+    getGameById: jest.fn(),
+    updateGame: jest.fn(),
+    restartGame: jest.fn(),
+    setGameWeather: jest.fn(),
+    resetGameWeather: jest.fn(),
+}));
 jest.mock('../../api/playApi', () => ({ getAllPlaysByGameId: jest.fn(), rollbackPlay: jest.fn() }));
 jest.mock('../../api/gameStatsApi.jsx', () => ({ generateGameStats: jest.fn() }));
 jest.mock('../ui/Panel', () => ({
     __esModule: true,
-    default: ({ header, children }) => (
+    default: ({ header, more, children }) => (
         <section>
             <h2>{header}</h2>
+            {more}
             {children}
         </section>
     ),
@@ -26,8 +33,18 @@ jest.mock('../ui/DataTable', () => ({
     __esModule: true,
     default: ({ children }) => <table>{children}</table>,
 }));
-const alpha = { id: 'A', homeTeam: 'Home A', awayTeam: 'Away A', season: 11, week: 1 };
-const beta = { ...alpha, id: 'B', homeTeam: 'Home B', awayTeam: 'Away B' };
+const alpha = {
+    id: 'A',
+    homeTeam: 'Home A',
+    awayTeam: 'Away A',
+    season: 11,
+    week: 1,
+    weather_condition: 'HEAVY_SNOW',
+    temperature_f: 24,
+    wind_mph: 12,
+    weather_overridden: true,
+};
+const beta = { id: 'B', homeTeam: 'Home B', awayTeam: 'Away B', season: 11, week: 1 };
 const actions = [
     ['Save changes', updateGame, 'Game updated successfully!', 'Failed to update game'],
     ['Restart game', restartGame, 'Game restarted successfully!', 'Failed to restart game'],
@@ -43,6 +60,8 @@ beforeEach(() => {
     restartGame.mockResolvedValue(undefined);
     rollbackPlay.mockResolvedValue(undefined);
     generateGameStats.mockResolvedValue(undefined);
+    setGameWeather.mockResolvedValue(undefined);
+    resetGameWeather.mockResolvedValue(undefined);
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -234,4 +253,62 @@ test('StrictMode cleanup invalidates the first reads', async () => {
     expect(screen.getAllByRole('heading')[0].textContent).toBe('Edit game: Away A @ Home A');
     showPlays();
     expect(screen.getByText('Play A')).toBeTruthy();
+});
+
+test('the weather section hydrates from the game and shows the override tag', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    expect(screen.getByText('Overridden')).toBeTruthy();
+    expect(screen.getByLabelText('Condition').value).toBe('HEAVY_SNOW');
+    expect(screen.getByLabelText('Temperature (°F)').value).toBe('24');
+    expect(screen.getByLabelText('Wind (mph)').value).toBe('12');
+});
+
+test('saving weather posts the camelCase body, confirms, and reloads the game', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save weather' })));
+    expect(setGameWeather).toHaveBeenCalledWith('A', { condition: 'HEAVY_SNOW', temperatureF: 24, windMph: 12 });
+    expect(screen.getByText('Weather saved.')).toBeTruthy();
+    expect(getGameById).toHaveBeenCalledTimes(2);
+});
+
+test('a sub-freezing temperature stays negative and is sent in the save body', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    fireEvent.change(screen.getByLabelText('Temperature (°F)'), { target: { value: '-5' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save weather' })));
+    expect(setGameWeather).toHaveBeenCalledWith('A', { condition: 'HEAVY_SNOW', temperatureF: -5, windMph: 12 });
+    expect(screen.getByText('Weather saved.')).toBeTruthy();
+});
+
+test('an indoor conflict keeps the inline error and skips the reload', async () => {
+    setGameWeather.mockRejectedValueOnce(new Error('The venue is indoor, so weather cannot be set.'));
+    render(<EditGame />);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save weather' })));
+    expect(screen.getByText('Failed to save weather: The venue is indoor, so weather cannot be set.')).toBeTruthy();
+    expect(getGameById).toHaveBeenCalledTimes(1);
+});
+
+test('resetting weather calls the reset route, confirms, and reloads the game', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reset to computed' })));
+    expect(resetGameWeather).toHaveBeenCalledWith('A');
+    expect(screen.getByText('Weather reset to computed.')).toBeTruthy();
+    expect(getGameById).toHaveBeenCalledTimes(2);
+});
+
+test('a game without a weather condition disables saving until one is chosen', async () => {
+    const { rerender } = render(<EditGame />);
+    await act(async () => {});
+    await switchToBeta(rerender);
+    await act(async () => {});
+    expect(screen.queryByText('Overridden')).toBeNull();
+    expect(screen.getByText('Choose a condition')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save weather' }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Condition'), { target: { value: 'RAIN' } });
+    expect(screen.queryByText('Choose a condition')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save weather' }).disabled).toBe(false);
 });

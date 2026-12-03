@@ -22,6 +22,7 @@ import { ChromePicker } from 'react-color';
 import { createTeam } from '../../api/teamApi';
 import StyledButton from '../ui/StyledButton';
 import LogoUrlField from '../admin/LogoUrlField';
+import ConferenceName from '../ui/ConferenceName';
 import PropTypes from 'prop-types';
 
 const initialTeam = {
@@ -319,8 +320,10 @@ const CreateTeamForm = ({ open, onClose, onTeamCreated }) => {
                                 >
                                     {conferences.map((conference) => (
                                         <MenuItem key={conference.code} value={conference.code}>
-                                            {conference.label}
-                                            {!conference.active ? ' (inactive)' : ''}
+                                            <ConferenceName
+                                                code={conference.code}
+                                                label={`${conference.label}${conference.active ? '' : ' (inactive)'}`}
+                                            />
                                         </MenuItem>
                                     ))}
                                 </Select>

@@ -7,9 +7,11 @@ import TeamMark from '../../ui/TeamMark';
 import FitTeamName from '../../ui/FitTeamName';
 import StatusPill from '../../ui/StatusPill';
 import GameTypeLabel from './GameTypeLabel';
+import WeatherBadge from '../../ui/WeatherBadge';
 import { useColorMode } from '../../../context/ColorModeContext';
 import { pickTeamColor } from '../../../utils/teamColor';
 import { matchupColorsFor } from '../../../utils/chartColor';
+import { kickoffSummary } from '../../../utils/gameSummaries';
 import { isGameOngoing, formatBallLocationWithTeam } from '../scoreboard/utils/scoreboardFormatters';
 import { formatScoreboardQuarter, formatDownAndDistance } from '../../../utils/gameUtils';
 import { describePlay } from '../../../utils/formatPlay';
@@ -189,6 +191,7 @@ const GameCard = ({ game, teamsMap, compact = false, statsByGame }) => {
 
     const homeWon = game.home_score > game.away_score;
     const awayWon = game.away_score > game.home_score;
+    const kickoff = kickoffSummary(game);
 
     const homeWinProb = homeWinProbability(game, play);
     const homePct = homeWinProb != null ? Math.round(homeWinProb * 100) : null;
@@ -228,6 +231,7 @@ const GameCard = ({ game, teamsMap, compact = false, statsByGame }) => {
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    flexWrap: 'wrap',
                     gap: 1,
                     px: 1.5,
                     py: 0.9,
@@ -236,6 +240,16 @@ const GameCard = ({ game, teamsMap, compact = false, statsByGame }) => {
                 }}
             >
                 <GameTypeLabel game={game} homeTeam={home} />
+                {kickoff && (
+                    <Box component="span" sx={{ fontSize: '0.72rem', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
+                        {kickoff}
+                    </Box>
+                )}
+                <WeatherBadge
+                    condition={game.weather_condition}
+                    temperatureF={game.temperature_f}
+                    windMph={game.wind_mph}
+                />
                 <Box sx={{ ml: 'auto', display: 'flex', gap: 0.6, alignItems: 'center' }}>
                     {game.close_game && ongoing && <StatusPill variant="close">Close</StatusPill>}
                     {game.upset_alert && ongoing && <StatusPill variant="upset">Upset</StatusPill>}

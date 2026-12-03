@@ -4,8 +4,11 @@ import PropTypes from 'prop-types';
 import DataTable from '../ui/DataTable';
 import Pager from '../ui/Pager';
 import TeamName from '../ui/TeamName';
+import WeatherBadge from '../ui/WeatherBadge';
 import { compact, secondaryButtonSx } from '../../styles/controls';
 import { GAME_TYPE_DESCRIPTIONS, GAME_STATUS_DESCRIPTIONS } from '../../constants/gameEnums';
+import { camelOrSnakeField } from '../../utils/fieldHelper';
+import { kickoffSummary } from '../../utils/gameSummaries';
 
 const pillSx = {
     display: 'inline-flex',
@@ -40,60 +43,97 @@ const GamesTable = ({ games, loading, currentPage, pageSize, totalGames, pageCou
                         <th className="lft">Score</th>
                         <th>Quarter</th>
                         <th>Clock</th>
+                        <th className="lft">Kickoff</th>
                         <th className="lft">Game type</th>
                         <th className="lft">Status</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {games.map((game) => (
-                        <tr key={game.game_id || game.gameId}>
-                            <td className="lft stick">
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                    <TeamName name={game.awayTeam || game.away_team} />
-                                    <Box component="span" sx={{ color: 'var(--text-dim)' }}>
-                                        @
+                    {games.map((game) => {
+                        const condition = camelOrSnakeField(game, 'weatherCondition', 'weather_condition');
+                        const kickoff = kickoffSummary({
+                            game_day: camelOrSnakeField(game, 'gameDay', 'game_day'),
+                            time_slot: camelOrSnakeField(game, 'timeSlot', 'time_slot'),
+                        });
+                        return (
+                            <tr key={game.game_id || game.gameId}>
+                                <td className="lft stick">
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                        <TeamName name={game.awayTeam || game.away_team} />
+                                        <Box component="span" sx={{ color: 'var(--text-dim)' }}>
+                                            @
+                                        </Box>
+                                        <TeamName name={game.homeTeam || game.home_team} />
                                     </Box>
-                                    <TeamName name={game.homeTeam || game.home_team} />
-                                </Box>
-                            </td>
-                            <td className="lft">
-                                {game.awayScore || game.away_score || 0} - {game.homeScore || game.home_score || 0}
-                            </td>
-                            <td>{game.quarter || 1}</td>
-                            <td>{game.clock || game.game_clock || '00:00'}</td>
-                            <td className="lft">
-                                <Box
-                                    component="span"
-                                    sx={{ ...pillSx, background: 'var(--surface-2)', color: 'var(--brand)' }}
-                                >
-                                    {GAME_TYPE_DESCRIPTIONS[game.gameType || game.game_type] || 'Unknown'}
-                                </Box>
-                            </td>
-                            <td className="lft">
-                                <Box
-                                    component="span"
-                                    sx={{
-                                        ...pillSx,
-                                        background: 'var(--surface-2)',
-                                        color: game.gameStatus === 'IN_PROGRESS' ? 'var(--field)' : 'var(--text-muted)',
-                                    }}
-                                >
-                                    {GAME_STATUS_DESCRIPTIONS[game.gameStatus || game.game_status] || 'Unknown'}
-                                </Box>
-                            </td>
-                            <td>
-                                <Box
-                                    component="button"
-                                    type="button"
-                                    onClick={() => onEditGame(game.game_id)}
-                                    sx={compact(secondaryButtonSx)}
-                                >
-                                    Edit
-                                </Box>
-                            </td>
-                        </tr>
-                    ))}
+                                </td>
+                                <td className="lft">
+                                    {game.awayScore || game.away_score || 0} - {game.homeScore || game.home_score || 0}
+                                </td>
+                                <td>{game.quarter || 1}</td>
+                                <td>{game.clock || game.game_clock || '00:00'}</td>
+                                <td className="lft">
+                                    {(kickoff || condition) && (
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: '3px',
+                                                alignItems: 'flex-start',
+                                            }}
+                                        >
+                                            {kickoff && (
+                                                <Box
+                                                    component="span"
+                                                    sx={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}
+                                                >
+                                                    {kickoff}
+                                                </Box>
+                                            )}
+                                            <WeatherBadge
+                                                condition={condition}
+                                                temperatureF={camelOrSnakeField(game, 'temperatureF', 'temperature_f')}
+                                                windMph={camelOrSnakeField(game, 'windMph', 'wind_mph')}
+                                            />
+                                        </Box>
+                                    )}
+                                </td>
+                                <td className="lft">
+                                    <Box
+                                        component="span"
+                                        sx={{ ...pillSx, background: 'var(--surface-2)', color: 'var(--brand)' }}
+                                    >
+                                        {GAME_TYPE_DESCRIPTIONS[game.gameType || game.game_type] || 'Unknown'}
+                                    </Box>
+                                </td>
+                                <td className="lft">
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            ...pillSx,
+                                            background: 'var(--surface-2)',
+                                            color:
+                                                game.gameStatus === 'IN_PROGRESS'
+                                                    ? 'var(--field)'
+                                                    : 'var(--text-muted)',
+                                        }}
+                                    >
+                                        {GAME_STATUS_DESCRIPTIONS[game.gameStatus || game.game_status] || 'Unknown'}
+                                    </Box>
+                                </td>
+                                <td>
+                                    <Box
+                                        component="button"
+                                        type="button"
+                                        onClick={() => onEditGame(game.game_id)}
+                                        sx={compact(secondaryButtonSx)}
+                                    >
+                                        Edit
+                                    </Box>
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </DataTable>
 

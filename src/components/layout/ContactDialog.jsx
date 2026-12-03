@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    TextField,
+    Typography,
+} from '@mui/material';
 import PropTypes from 'prop-types';
 import { sendContactMessage } from '../../api/contactApi';
 
@@ -47,7 +57,9 @@ const ContactDialog = ({ open, onClose, defaultName }) => {
                         <Alert severity="success">Thanks for reaching out. We&apos;ll get back to you soon.</Alert>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={onClose} variant="contained">Close</Button>
+                        <Button onClick={onClose} variant="contained">
+                            Close
+                        </Button>
                     </DialogActions>
                 </>
             ) : (
@@ -57,16 +69,60 @@ const ContactDialog = ({ open, onClose, defaultName }) => {
                             Questions, bug reports, or suggestions for the league? Send them our way.
                         </Typography>
                         <Box aria-hidden="true" sx={honeypotSx}>
-                            <input type="text" name="company" value={form.company} onChange={updateField} tabIndex={-1} autoComplete="off" />
+                            <input
+                                type="text"
+                                name="company"
+                                value={form.company}
+                                onChange={updateField}
+                                tabIndex={-1}
+                                autoComplete="off"
+                            />
                         </Box>
-                        <TextField label="Name" name="name" value={form.name} onChange={updateField} required fullWidth inputProps={{ maxLength: 100 }} />
-                        <TextField label="Email" name="email" type="email" value={form.email} onChange={updateField} required fullWidth inputProps={{ maxLength: 200 }} />
-                        <TextField label="Subject" name="subject" value={form.subject} onChange={updateField} required fullWidth inputProps={{ maxLength: 200 }} />
-                        <TextField label="Message" name="message" value={form.message} onChange={updateField} required fullWidth multiline minRows={4} inputProps={{ maxLength: 5000 }} />
+                        <TextField
+                            label="Name"
+                            name="name"
+                            value={form.name}
+                            onChange={updateField}
+                            required
+                            fullWidth
+                            inputProps={{ maxLength: 100 }}
+                        />
+                        <TextField
+                            label="Email"
+                            name="email"
+                            type="email"
+                            value={form.email}
+                            onChange={updateField}
+                            required
+                            fullWidth
+                            inputProps={{ maxLength: 200 }}
+                        />
+                        <TextField
+                            label="Subject"
+                            name="subject"
+                            value={form.subject}
+                            onChange={updateField}
+                            required
+                            fullWidth
+                            inputProps={{ maxLength: 200 }}
+                        />
+                        <TextField
+                            label="Message"
+                            name="message"
+                            value={form.message}
+                            onChange={updateField}
+                            required
+                            fullWidth
+                            multiline
+                            minRows={4}
+                            inputProps={{ maxLength: 5000 }}
+                        />
                         {status === 'error' && <Alert severity="error">{error}</Alert>}
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={onClose} disabled={sending}>Cancel</Button>
+                        <Button onClick={onClose} disabled={sending}>
+                            Cancel
+                        </Button>
                         <Button type="submit" variant="contained" disabled={sending}>
                             {sending ? 'Sending…' : 'Send message'}
                         </Button>

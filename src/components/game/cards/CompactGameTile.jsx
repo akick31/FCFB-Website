@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import TeamName from '../../ui/TeamName';
+import WeatherBadge from '../../ui/WeatherBadge';
 import { isGameOngoing } from '../scoreboard/utils/scoreboardFormatters';
 import { formatScoreboardQuarter } from '../../../utils/gameUtils';
 
@@ -62,16 +63,25 @@ const CompactGameTile = ({ game }) => {
                 '&:hover': { borderColor: 'color-mix(in srgb, var(--brand) 55%, var(--line))' },
             }}
         >
-            <Box
-                sx={{
-                    fontSize: '0.64rem',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    color: ongoing ? 'var(--live)' : 'var(--text-dim)',
-                }}
-            >
-                {statusOf(game, ongoing)}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Box
+                    sx={{
+                        fontSize: '0.64rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        color: ongoing ? 'var(--live)' : 'var(--text-dim)',
+                    }}
+                >
+                    {statusOf(game, ongoing)}
+                </Box>
+                <Box sx={{ ml: 'auto' }}>
+                    <WeatherBadge
+                        condition={game.weather_condition}
+                        temperatureF={game.temperature_f}
+                        windMph={game.wind_mph}
+                    />
+                </Box>
             </Box>
             <SideRow
                 name={game.away_team}

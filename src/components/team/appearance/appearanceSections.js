@@ -492,6 +492,7 @@ export const TEAM_FIELD_SECTIONS = [
     },
     {
         title: 'End zones',
+        firstGroup: 'Style',
         fields: [
             {
                 key: 'end_zone_color',

@@ -16,6 +16,7 @@ import {
     useTheme,
 } from '@mui/material';
 import { updateTeam } from '../../api/teamApi';
+import ConferenceName from '../ui/ConferenceName';
 import { Header } from '../../styles/GamesStyles';
 
 const ModifyTeamForm = ({ team }) => {
@@ -145,8 +146,10 @@ const ModifyTeamForm = ({ team }) => {
                             >
                                 {conferences.map((conference) => (
                                     <MenuItem key={conference.code} value={conference.code}>
-                                        {conference.label}
-                                        {!conference.active ? ' (inactive)' : ''}
+                                        <ConferenceName
+                                            code={conference.code}
+                                            label={`${conference.label}${conference.active ? '' : ' (inactive)'}`}
+                                        />
                                     </MenuItem>
                                 ))}
                             </Select>

@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import Panel from '../ui/Panel';
 import TeamMark from '../ui/TeamMark';
+import MatchupPreviewDialog from './MatchupPreviewDialog';
+import { isUpcomingGame, scheduleIdOf } from './matchupPreview';
 import { ensureTeam } from '../../hooks/useTeamsMap';
 import { camelOrSnakeField } from '../../utils/fieldHelper';
+import { kickoffSummary } from '../../utils/gameSummaries';
+import { compact, secondaryButtonSx } from '../../styles/controls';
 
 const markFor = (teamsMap, name) => {
     if (!name) {
@@ -32,6 +36,7 @@ const withUnscheduledWeeks = (schedule) => {
 
 const TeamSchedule = ({ teamName, schedule, season, teamsMap, loading, subtitle, showSeason = false }) => {
     const rows = useMemo(() => (showSeason ? schedule : withUnscheduledWeeks(schedule)), [schedule, showSeason]);
+    const [previewGame, setPreviewGame] = useState(null);
     useEffect(() => {
         if (!loading) {
             ensureTeam(teamName);
@@ -108,6 +113,7 @@ const TeamSchedule = ({ teamName, schedule, season, teamsMap, loading, subtitle,
                         const win = us > them;
                         const isNeutralSite = Boolean(camelOrSnakeField(game, 'neutralSite', 'neutral_site'));
                         const venue = game.venue;
+                        const kickoff = kickoffSummary(game);
                         return (
                             <Box
                                 key={game.game_id || game.id}
@@ -125,57 +131,96 @@ const TeamSchedule = ({ teamName, schedule, season, teamsMap, loading, subtitle,
                                 <Box sx={{ color: 'var(--text-dim)', fontWeight: 800, fontSize: '0.66rem' }}>
                                     {showSeason ? `S${game.season} Wk ${game.week}` : `WK ${game.week}`}
                                 </Box>
-                                <Box
-                                    component={game.game_id ? Link : 'div'}
-                                    to={game.game_id ? `/game-details/${game.game_id}` : undefined}
-                                    sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px',
-                                        fontWeight: 600,
-                                        cursor: game.game_id ? 'pointer' : 'default',
-                                        minWidth: 0,
-                                        textDecoration: 'none',
-                                        color: 'inherit',
-                                    }}
-                                >
-                                    <Box component="span" sx={{ color: 'var(--text-dim)' }}>
-                                        {isHome ? 'vs' : 'at'}
-                                    </Box>
-                                    <TeamMark team={markFor(teamsMap, opponent)} size={20} />
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                                     <Box
-                                        component="span"
-                                        sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                        component={game.game_id ? Link : 'div'}
+                                        to={game.game_id ? `/game-details/${game.game_id}` : undefined}
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            fontWeight: 600,
+                                            cursor: game.game_id ? 'pointer' : 'default',
+                                            minWidth: 0,
+                                            textDecoration: 'none',
+                                            color: 'inherit',
+                                        }}
                                     >
-                                        {opponent}
-                                        {isNeutralSite && (
-                                            <Box
-                                                component="span"
-                                                sx={{ color: 'var(--text-dim)', fontWeight: 400, fontStyle: 'italic' }}
-                                            >
-                                                {venue ? ` (Neutral site at ${venue})` : ' (Neutral site)'}
-                                            </Box>
-                                        )}
+                                        <Box component="span" sx={{ color: 'var(--text-dim)' }}>
+                                            {isHome ? 'vs' : 'at'}
+                                        </Box>
+                                        <TeamMark team={markFor(teamsMap, opponent)} size={20} />
+                                        <Box
+                                            component="span"
+                                            sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                        >
+                                            {opponent}
+                                            {isNeutralSite && (
+                                                <Box
+                                                    component="span"
+                                                    sx={{
+                                                        color: 'var(--text-dim)',
+                                                        fontWeight: 400,
+                                                        fontStyle: 'italic',
+                                                    }}
+                                                >
+                                                    {venue ? ` (Neutral site at ${venue})` : ' (Neutral site)'}
+                                                </Box>
+                                            )}
+                                        </Box>
                                     </Box>
+                                    {kickoff && (
+                                        <Box
+                                            component="span"
+                                            sx={{ color: 'var(--text-dim)', fontSize: '0.7rem', whiteSpace: 'nowrap' }}
+                                        >
+                                            {kickoff}
+                                        </Box>
+                                    )}
                                 </Box>
                                 <Box
                                     sx={{
-                                        fontWeight: 800,
-                                        fontFamily: 'var(--cond)',
-                                        color: game.finished
-                                            ? win
-                                                ? 'var(--field)'
-                                                : 'var(--live)'
-                                            : 'var(--text-dim)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'flex-end',
+                                        gap: '8px',
                                     }}
                                 >
-                                    {game.finished ? `${win ? 'W' : 'L'} ${us}-${them}` : '-'}
+                                    <Box
+                                        sx={{
+                                            fontWeight: 800,
+                                            fontFamily: 'var(--cond)',
+                                            color: game.finished
+                                                ? win
+                                                    ? 'var(--field)'
+                                                    : 'var(--live)'
+                                                : 'var(--text-dim)',
+                                        }}
+                                    >
+                                        {game.finished ? `${win ? 'W' : 'L'} ${us}-${them}` : '-'}
+                                    </Box>
+                                    {isUpcomingGame(game) && (
+                                        <Box
+                                            component="button"
+                                            type="button"
+                                            onClick={() => setPreviewGame(game)}
+                                            title="Preview the matchup"
+                                            sx={compact(secondaryButtonSx)}
+                                        >
+                                            Preview
+                                        </Box>
+                                    )}
                                 </Box>
                             </Box>
                         );
                     })}
                 </Box>
             )}
+            <MatchupPreviewDialog
+                open={Boolean(previewGame)}
+                scheduleId={previewGame ? scheduleIdOf(previewGame) : null}
+                onClose={() => setPreviewGame(null)}
+            />
         </Panel>
     );
 };

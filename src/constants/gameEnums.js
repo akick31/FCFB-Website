@@ -20,7 +20,45 @@ export const TV_CHANNELS = [
     'ESPNEWS',
 ];
 
+export const GAME_DAYS = [
+    { value: 'TUESDAY', label: 'Tuesday', short: 'Tue' },
+    { value: 'WEDNESDAY', label: 'Wednesday', short: 'Wed' },
+    { value: 'THURSDAY', label: 'Thursday', short: 'Thu' },
+    { value: 'FRIDAY', label: 'Friday', short: 'Fri' },
+    { value: 'SATURDAY', label: 'Saturday', short: 'Sat' },
+];
+
+export const TIME_SLOTS = [
+    { value: 'NOON', label: 'Noon', kickoff: '12:00 PM ET' },
+    { value: 'AFTERNOON', label: 'Afternoon', kickoff: '3:30 PM ET' },
+    { value: 'PRIMETIME', label: 'Primetime', kickoff: '7:30 PM ET' },
+    { value: 'LATE_NIGHT', label: 'Late Night', kickoff: '10:30 PM ET' },
+];
+
+export const WEATHER_CONDITIONS = [
+    { value: 'CLEAR', label: 'Clear' },
+    { value: 'PARTLY_CLOUDY', label: 'Partly Cloudy' },
+    { value: 'OVERCAST', label: 'Overcast' },
+    { value: 'RAIN', label: 'Rain' },
+    { value: 'HEAVY_RAIN', label: 'Heavy Rain' },
+    { value: 'SNOW', label: 'Snow' },
+    { value: 'HEAVY_SNOW', label: 'Heavy Snow' },
+    { value: 'FOG', label: 'Fog' },
+    { value: 'INDOOR', label: 'Indoor' },
+];
+
+export const gameDayLabel = (day) => GAME_DAYS.find((entry) => entry.value === day)?.label;
+
+export const gameDayShortLabel = (day) => GAME_DAYS.find((entry) => entry.value === day)?.short;
+
+export const timeSlotKickoff = (slot) => TIME_SLOTS.find((entry) => entry.value === slot)?.kickoff;
+
+export const weatherConditionLabel = (condition) =>
+    WEATHER_CONDITIONS.find((entry) => entry.value === condition)?.label;
+
 export const TEAM_SIDES = ['HOME', 'AWAY'];
+
+export const DEFAULT_PLATFORM = 'DISCORD';
 
 export const COIN_TOSS_CHOICES = ['RECEIVE', 'DEFER'];
 

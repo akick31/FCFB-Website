@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Alert, CircularProgress } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PropTypes from 'prop-types';
 import { useParams, useNavigate } from 'react-router-dom';
 import PageWrap from '../../components/layout/PageWrap';
 import PageTabs from '../../components/ui/PageTabs';
+import AppearanceHeader from '../../components/appearance/editor/AppearanceHeader';
 import TeamMark from '../../components/ui/TeamMark';
 import BackButton from '../../components/ui/BackButton';
 import AppearanceEditor from '../../components/team/appearance/AppearanceEditor';
@@ -183,63 +183,39 @@ const TeamAppearance = ({ user }) => {
 
     return (
         <PageWrap maxWidth={1440}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px', py: '6px', mb: '6px' }}>
-                <Box
-                    component="button"
-                    type="button"
-                    onClick={leave}
-                    aria-label="Back"
-                    sx={{
-                        border: '1px solid var(--line)',
-                        background: 'transparent',
-                        color: 'var(--text-muted)',
-                        borderRadius: 'var(--r-sm)',
-                        width: 34,
-                        height: 34,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                    }}
-                >
-                    <ArrowBackIcon sx={{ fontSize: '1.1rem' }} />
-                </Box>
-                <TeamMark team={team} size={32} />
-                <Box component="h1" sx={{ m: 0, fontSize: '1.25rem', fontWeight: 900, lineHeight: 1.1, minWidth: 0 }}>
-                    {teamName}
-                    <Box
-                        component="span"
-                        sx={{ color: 'var(--text-dim)', fontWeight: 600, ml: '8px', fontSize: '0.95rem' }}
-                    >
-                        Team appearance
-                    </Box>
-                </Box>
-                <Box sx={{ flex: 1 }} />
-                {canEdit && hasUnsaved && (
-                    <Box
-                        component="button"
-                        type="button"
-                        onClick={saveAll}
-                        disabled={savingAll}
-                        sx={{
-                            border: 0,
-                            background: 'var(--brand-deep)',
-                            color: '#fff',
-                            borderRadius: 'var(--r-sm)',
-                            px: '16px',
-                            height: '34px',
-                            boxSizing: 'border-box',
-                            font: 'inherit',
-                            fontSize: '0.82rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            '&:disabled': { opacity: 0.6, cursor: 'default' },
-                        }}
-                    >
-                        {savingAll ? 'Saving all...' : 'Save all tabs'}
-                    </Box>
-                )}
-            </Box>
+            <AppearanceHeader
+                onBack={leave}
+                mark={<TeamMark team={team} size={32} />}
+                title={teamName}
+                subtitle="Team appearance"
+                trailing={
+                    canEdit &&
+                    hasUnsaved && (
+                        <Box
+                            component="button"
+                            type="button"
+                            onClick={saveAll}
+                            disabled={savingAll}
+                            sx={{
+                                border: 0,
+                                background: 'var(--brand-deep)',
+                                color: '#fff',
+                                borderRadius: 'var(--r-sm)',
+                                px: '16px',
+                                height: '34px',
+                                boxSizing: 'border-box',
+                                font: 'inherit',
+                                fontSize: '0.82rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                '&:disabled': { opacity: 0.6, cursor: 'default' },
+                            }}
+                        >
+                            {savingAll ? 'Saving all...' : 'Save all tabs'}
+                        </Box>
+                    )
+                }
+            />
             <PageTabs value={tab} onChange={setTab} options={tabs} ariaLabel="Appearance section" />
             {!canEdit && (
                 <Alert severity="info" sx={{ mb: '10px', py: 0 }}>

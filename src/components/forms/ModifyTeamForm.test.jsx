@@ -11,6 +11,9 @@ jest.mock('../../api/teamApi', () => ({ updateTeam: jest.fn(), getTeamById: jest
 jest.mock('../../hooks/useConferencesMap', () => ({
     useConferencesMap: () => ({}),
     allConferenceList: () => [{ code: 'TEST', label: 'Test Conference', active: true }],
+    conferenceLabel: (code) => code,
+    conferenceLogo: () => null,
+    conferenceLogoDark: () => null,
 }));
 jest.mock('../../components/icons/LoadingSpinner', () => ({
     __esModule: true,

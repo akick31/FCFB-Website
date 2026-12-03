@@ -24,6 +24,8 @@ import {
     retryFailedGames,
 } from '../../api/scheduleApi';
 import { weekLabel } from '../../utils/formatText';
+import { camelOrSnakeField } from '../../utils/fieldHelper';
+import { kickoffSummary } from '../../utils/gameSummaries';
 import { startPolling as startPoller } from '../../utils/polling';
 import { primaryButtonSx, selectSx } from '../../styles/controls';
 
@@ -581,6 +583,7 @@ const GameWeek = () => {
                                     <tr>
                                         <th className="lft stick">Home team</th>
                                         <th className="lft">Away team</th>
+                                        <th className="lft">Kickoff</th>
                                         <th className="lft">Game type</th>
                                         <th>Status</th>
                                     </tr>
@@ -588,10 +591,21 @@ const GameWeek = () => {
                                 <tbody>
                                     {pageRows.map((game, idx) => {
                                         const status = gameStatusInfo(game);
+                                        const kickoff = kickoffSummary({
+                                            game_day: camelOrSnakeField(game, 'gameDay', 'game_day'),
+                                            time_slot: camelOrSnakeField(game, 'timeSlot', 'time_slot'),
+                                        });
                                         return (
                                             <tr key={game.id || idx}>
                                                 <td className="lft stick">{game.homeTeam || game.home_team}</td>
                                                 <td className="lft">{game.awayTeam || game.away_team}</td>
+                                                <td className="lft">
+                                                    {kickoff ? (
+                                                        <Box component="span" sx={{ color: 'var(--text-dim)' }}>
+                                                            {kickoff}
+                                                        </Box>
+                                                    ) : null}
+                                                </td>
                                                 <td className="lft">{game.gameType || game.game_type || '-'}</td>
                                                 <td>
                                                     <Box

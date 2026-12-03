@@ -10,7 +10,7 @@ import FormField from './form/FormField';
 import NumberField from './form/NumberField';
 import TextInputField from './form/TextInputField';
 import { useTeamsMap } from '../../hooks/useTeamsMap';
-import { getGameById, updateGame, restartGame } from '../../api/gameApi';
+import { getGameById, updateGame, restartGame, setGameWeather, resetGameWeather } from '../../api/gameApi';
 import { getAllPlaysByGameId, rollbackPlay } from '../../api/playApi';
 import { generateGameStats } from '../../api/gameStatsApi.jsx';
 import {
@@ -25,6 +25,7 @@ import {
     GAME_STATUS_DESCRIPTIONS,
     GAME_TYPE_DESCRIPTIONS,
     GAME_MODE_DESCRIPTIONS,
+    WEATHER_CONDITIONS,
 } from '../../constants/gameEnums';
 import { OFFENSIVE_PLAYBOOKS, DEFENSIVE_PLAYBOOKS } from '../../constants/teamEnums';
 import { formatOffensivePlaybook, formatDefensivePlaybook } from '../../utils/formatText';
@@ -63,6 +64,7 @@ SideField.propTypes = {
 const GameEditDialog = ({ gameId, onClose }) => {
     const teamsMap = useTeamsMap();
     const [game, setGame] = useState(null);
+    const [weather, setWeather] = useState(null);
     const [plays, setPlays] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -83,6 +85,11 @@ const GameEditDialog = ({ gameId, onClose }) => {
                 const loadedGame = await getGameById(gameId);
                 if (scope.active && scope.gameRequest === request) {
                     setGame(loadedGame);
+                    setWeather({
+                        condition: loadedGame.weather_condition || '',
+                        temperatureF: loadedGame.temperature_f ?? 0,
+                        windMph: loadedGame.wind_mph ?? 0,
+                    });
                 }
             } catch {
                 if (scope.active && scope.gameRequest === request) {
@@ -128,6 +135,7 @@ const GameEditDialog = ({ gameId, onClose }) => {
         const scope = { active: true };
         scopeRef.current = scope;
         setGame(null);
+        setWeather(null);
         setPlays([]);
         setLoading(true);
         setPlaysLoading(true);
@@ -169,6 +177,27 @@ const GameEditDialog = ({ gameId, onClose }) => {
     const handleSave = () =>
         runGameAction(() => updateGame(game), 'Game updated successfully!', 'Failed to update game');
 
+    const handleSaveWeather = () =>
+        runGameAction(
+            () =>
+                setGameWeather(gameId, {
+                    condition: weather.condition,
+                    temperatureF: weather.temperatureF,
+                    windMph: weather.windMph,
+                }),
+            'Weather saved.',
+            'Failed to save weather',
+            fetchGame
+        );
+
+    const handleResetWeather = () =>
+        runGameAction(
+            () => resetGameWeather(gameId),
+            'Weather reset to computed.',
+            'Failed to reset weather',
+            fetchGame
+        );
+
     const handleRestartGame = () => {
         if (!window.confirm('Are you sure you want to restart this game? This action cannot be undone.')) {
             return;
@@ -209,13 +238,17 @@ const GameEditDialog = ({ gameId, onClose }) => {
 
     const awayTeam = game && (game.awayTeam || game.away_team);
     const homeTeam = game && (game.homeTeam || game.home_team);
+    const teamUnit = (teamName, mark, suffix) => (
+        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
+            <TeamMark team={mark} size={22} />
+            {`${teamName}${suffix}`}
+        </Box>
+    );
     const title = game ? (
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {'Edit game: '}
-            <TeamMark team={teamsMap[awayTeam] || { name: awayTeam }} size={22} />
-            {`${awayTeam} @ `}
-            <TeamMark team={teamsMap[homeTeam] || { name: homeTeam }} size={22} />
-            {homeTeam}
+            {teamUnit(awayTeam, teamsMap[awayTeam] || { name: awayTeam }, ' @ ')}
+            {teamUnit(homeTeam, teamsMap[homeTeam] || { name: homeTeam }, '')}
         </Box>
     ) : (
         'Edit game'
@@ -366,6 +399,61 @@ const GameEditDialog = ({ gameId, onClose }) => {
                                     ))}
                                 </Box>
                             </FormField>
+                        </Box>
+                    </Panel>
+
+                    <Panel
+                        header="Weather"
+                        more={game.weather_overridden ? 'Overridden' : null}
+                        sx={{ gridColumn: { md: '1 / -1' } }}
+                    >
+                        <Box sx={formGridSx}>
+                            <FormField label="Condition">
+                                <Box
+                                    component="select"
+                                    value={weather.condition}
+                                    onChange={(e) => setWeather((prev) => ({ ...prev, condition: e.target.value }))}
+                                    sx={selectSx}
+                                >
+                                    {weather.condition === '' && <option value="">Choose a condition</option>}
+                                    {WEATHER_CONDITIONS.map(({ value, label }) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </Box>
+                            </FormField>
+                            <NumberField
+                                label="Temperature (°F)"
+                                value={weather.temperatureF}
+                                onChange={(v) => setWeather((prev) => ({ ...prev, temperatureF: v }))}
+                                min={-60}
+                            />
+                            <NumberField
+                                label="Wind (mph)"
+                                value={weather.windMph}
+                                onChange={(v) => setWeather((prev) => ({ ...prev, windMph: v }))}
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '10px', px: '16px', pb: '16px' }}>
+                            <Box
+                                component="button"
+                                type="button"
+                                onClick={handleSaveWeather}
+                                disabled={saving || !weather.condition}
+                                sx={primaryButtonSx}
+                            >
+                                Save weather
+                            </Box>
+                            <Box
+                                component="button"
+                                type="button"
+                                onClick={handleResetWeather}
+                                disabled={saving}
+                                sx={secondaryButtonSx}
+                            >
+                                Reset to computed
+                            </Box>
                         </Box>
                     </Panel>
                 </Box>
@@ -625,6 +713,7 @@ const GameEditDialog = ({ gameId, onClose }) => {
             title={title}
             actions={saveButton}
             maxWidth="xl"
+            titleAboveActions
             tabs={!loading && game ? tabs : undefined}
         >
             {loading && (

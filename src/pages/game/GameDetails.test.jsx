@@ -235,3 +235,73 @@ test('public views retain the existing absence of admin actions', async () => {
     expect(screen.queryByText('Chew game')).toBeNull();
     expect(screen.queryByText('Generate game stats')).toBeNull();
 });
+
+test('kickoff and weather rows show their summaries next to the TV row', async () => {
+    getGameById.mockImplementation(async (id) => ({
+        ...game(id),
+        game_day: 'SATURDAY',
+        time_slot: 'PRIMETIME',
+        weather_condition: 'HEAVY_SNOW',
+        temperature_f: 24,
+        wind_mph: 12,
+    }));
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.getByText('Kickoff')).toBeTruthy();
+    expect(screen.getByText('Saturday, 7:30 PM ET')).toBeTruthy();
+    expect(screen.getByText('Weather')).toBeTruthy();
+    expect(screen.getByText('Heavy Snow, 24°F, wind 12 mph')).toBeTruthy();
+});
+
+test('a day or a slot alone still renders the kickoff row', async () => {
+    getGameById.mockImplementation(async (id) => ({ ...game(id), game_day: 'FRIDAY' }));
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.getByText('Kickoff')).toBeTruthy();
+    expect(screen.getByText('Friday')).toBeTruthy();
+});
+
+test('indoor weather shows the condition alone without temperature or wind', async () => {
+    getGameById.mockImplementation(async (id) => ({ ...game(id), weather_condition: 'INDOOR' }));
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.getByText('Weather')).toBeTruthy();
+    expect(screen.getByText('Indoor')).toBeTruthy();
+    expect(screen.queryByText(/°F/)).toBeNull();
+    expect(screen.queryByText(/wind \d+ mph/)).toBeNull();
+});
+
+test('kickoff and weather rows hide when the game has none', async () => {
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.queryByText('Kickoff')).toBeNull();
+    expect(screen.queryByText('Weather')).toBeNull();
+});
+
+test('unknown enum values hide their rows without crashing the page', async () => {
+    getGameById.mockImplementation(async (id) => ({
+        ...game(id),
+        game_day: 'MONDAY',
+        time_slot: 'MIDDAY',
+        weather_condition: 'ALIENT',
+    }));
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.getByText('Game A NORMAL')).toBeTruthy();
+    expect(screen.queryByText('Kickoff')).toBeNull();
+    expect(screen.queryByText('Weather')).toBeNull();
+});
+
+test('an unknown condition with numbers present hides the weather row instead of bare numbers', async () => {
+    getGameById.mockImplementation(async (id) => ({
+        ...game(id),
+        weather_condition: 'ALIENT',
+        temperature_f: 24,
+        wind_mph: 12,
+    }));
+    render(<GameDetails isAdmin />);
+    await act(async () => {});
+    expect(screen.queryByText('Weather')).toBeNull();
+    expect(screen.queryByText(/°F/)).toBeNull();
+    expect(screen.queryByText(/wind \d+ mph/)).toBeNull();
+});

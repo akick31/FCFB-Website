@@ -8,6 +8,9 @@ jest.mock('../../api/teamApi', () => ({ createTeam: jest.fn() }));
 jest.mock('../../hooks/useConferencesMap', () => ({
     useConferencesMap: () => ({}),
     allConferenceList: () => [{ code: 'TEST', label: 'Test Conference', active: true }],
+    conferenceLabel: (code) => code,
+    conferenceLogo: () => null,
+    conferenceLogoDark: () => null,
 }));
 jest.mock('react-color', () => ({ ChromePicker: () => null }));
 jest.mock('../../api/uploadApi', () => ({ uploadLogo: jest.fn() }));

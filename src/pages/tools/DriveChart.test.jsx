@@ -24,9 +24,13 @@ jest.mock('../../context/ColorModeContext', () => ({ useColorMode: () => ({ mode
 jest.mock('../../components/ui/TeamMark', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../components/game/detail/WinProbChart', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../components/game/detail/ScoreChart', () => ({ __esModule: true, default: () => null }));
+let mockDriveFieldChartProps = null;
 jest.mock('../../components/game/detail/DriveFieldChart', () => ({
     __esModule: true,
-    default: ({ drive }) => <div>Drive for {drive.team}</div>,
+    default: (props) => {
+        mockDriveFieldChartProps = props;
+        return <div>Drive for {props.drive?.team}</div>;
+    },
 }));
 jest.mock('../../components/ui/SearchableSelect', () => ({
     __esModule: true,
@@ -97,6 +101,7 @@ const load = async (number) => {
 };
 beforeEach(() => {
     jest.clearAllMocks();
+    mockDriveFieldChartProps = null;
     getFilteredGames.mockResolvedValue({ content: games });
     getAllPlaysByGameId.mockResolvedValue(plays);
     getGameById.mockResolvedValue(games[0]);
@@ -134,9 +139,14 @@ test('current loading preserves chronological replay and excludes terminal marke
     ]);
     await open();
     await load(1);
-    expect(screen.getByText('Play 1 of 2')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Step ▶' }));
     expect(screen.getByText('Play 2 of 2')).toBeInTheDocument();
+    expect(mockDriveFieldChartProps.live).toBe(true);
+    expect(mockDriveFieldChartProps.animationSpeed).toBe(1000);
+    expect(mockDriveFieldChartProps.drive.plays).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(screen.getByText('Play 1 of 2')).toBeInTheDocument();
+    expect(mockDriveFieldChartProps.drive.plays).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(screen.getByTestId('location')).toHaveTextContent('?game=1');
 });
 test('an active load failure retains the existing error and permits retry', async () => {
@@ -147,7 +157,7 @@ test('an active load failure retains the existing error and permits retry', asyn
     expect(screen.getByRole('button', { name: 'Load game' })).toBeEnabled();
     await load(1);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByText('Play 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Play 2 of 2')).toBeInTheDocument();
 });
 test('URL auto-load retains the direct game lookup for games outside recent options', async () => {
     getGameById.mockResolvedValueOnce({ ...games[0], game_id: 99 });
@@ -155,5 +165,5 @@ test('URL auto-load retains the direct game lookup for games outside recent opti
     expect(getAllPlaysByGameId).toHaveBeenCalledWith(99);
     expect(getGameById).toHaveBeenCalledWith(99);
     expect(screen.getByRole('combobox', { name: 'drive-chart-game' })).toHaveValue('S12 Wk1: Beta @ Alpha (#99)');
-    expect(screen.getByText('Play 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Play 2 of 2')).toBeInTheDocument();
 });

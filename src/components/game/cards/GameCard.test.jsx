@@ -129,6 +129,26 @@ test('late previous-game results cannot replace the current game data', async ()
     expect(screen.queryByText('Obsolete play')).not.toBeInTheDocument();
     expect(screen.queryByText('99')).not.toBeInTheDocument();
 });
+test('the header shows the kickoff and weather only when the game carries them', async () => {
+    await open({
+        ...game,
+        game_status: 'FINAL',
+        game_day: 'SATURDAY',
+        time_slot: 'PRIMETIME',
+        weather_condition: 'SNOW',
+        temperature_f: 24,
+        wind_mph: 12,
+    });
+    expect(screen.getByText('Saturday, 7:30 PM ET')).toBeInTheDocument();
+    expect(screen.getByTitle('Snow, 24°F, wind 12 mph')).toBeInTheDocument();
+});
+
+test('a game without a day or weather shows neither in the header', async () => {
+    await open();
+    expect(screen.queryByText('Saturday, 7:30 PM ET')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/wind/)).not.toBeInTheDocument();
+});
+
 test('a final game does not display a previous live play', async () => {
     const view = await open();
     await view.change({ ...game, game_status: 'FINAL' });

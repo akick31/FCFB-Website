@@ -10,6 +10,7 @@ import { getCurrentSeasonOrUpcoming, getAllSeasons, lockSchedule, unlockSchedule
 import { useConferencesMap, activeConferenceList } from '../../hooks/useConferencesMap';
 import { camelOrSnakeField } from '../../utils/fieldHelper';
 import PostseasonAdminTab from '../../components/scheduling/PostseasonAdminTab';
+import KickoffPlannerTab from '../../components/scheduling/KickoffPlannerTab';
 import ConferenceScheduleAdminTab from '../../components/scheduling/ConferenceScheduleAdminTab';
 import TeamScheduleAdminTab from '../../components/scheduling/TeamScheduleAdminTab';
 import AddGameDialog from '../../components/scheduling/AddGameDialog';
@@ -355,6 +356,7 @@ const Scheduling = () => {
                         { value: 'conference', label: 'Conference' },
                         { value: 'team', label: 'Team' },
                         { value: 'postseason', label: 'Postseason' },
+                        { value: 'kickoff', label: 'Kickoffs' },
                     ]}
                 />
             }
@@ -437,6 +439,8 @@ const Scheduling = () => {
                     onOpenAddGameDialog={(gameType, week) => addGameDialog.openForPostseason(gameType, week)}
                 />
             )}
+
+            {tab === 'kickoff' && <KickoffPlannerTab season={season} onShowSnackbar={showSnackbar} />}
 
             <AddGameDialog
                 open={addGameDialog.addGameDialogOpen}
