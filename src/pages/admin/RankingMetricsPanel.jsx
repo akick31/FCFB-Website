@@ -30,6 +30,7 @@ const btnGhostSx = {
 const RankingMetricsPanel = () => {
     const {
         seasons,
+        seasonsError,
         season,
         setSeason,
         validWeeks,
@@ -58,6 +59,12 @@ const RankingMetricsPanel = () => {
                     Rating, Colley Matrix, ASR, and Composite for every team using season-to-date results through the
                     selected week. Re-running for the same season/week replaces the previously computed values.
                 </Box>
+
+                {seasonsError && (
+                    <Alert severity="error" sx={{ mb: '14px' }}>
+                        {seasonsError}
+                    </Alert>
+                )}
 
                 <Box
                     sx={{

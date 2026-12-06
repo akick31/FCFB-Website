@@ -41,7 +41,12 @@ const SeasonScheduleBar = ({
         <SelectPill
             label="Season"
             value={season ?? ''}
-            onChange={(value) => onSeasonChange(Number(value))}
+            onChange={(value) => {
+                if (value === '') {
+                    return;
+                }
+                onSeasonChange(Number(value));
+            }}
             options={seasons.map((value) => ({ value, label: `Season ${value}` }))}
             sx={{ height: '38px' }}
         />

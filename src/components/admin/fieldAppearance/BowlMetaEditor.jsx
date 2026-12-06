@@ -15,6 +15,7 @@ const BowlMetaEditor = ({ bowl, onSaved, initialDraft }) => {
     const [saved, setSaved] = useState(false);
     const scopeRef = useRef(null);
     const draftRef = useRef({ name: bowl, logo: '' });
+    const savedRef = useRef({ name: bowl, logo: '' });
 
     useEffect(() => {
         const scope = { active: true };
@@ -22,17 +23,30 @@ const BowlMetaEditor = ({ bowl, onSaved, initialDraft }) => {
         setSaving(false);
         const draft = initialDraft || { name: bowl, logo: '' };
         draftRef.current = draft;
+        savedRef.current = { name: bowl, logo: '' };
         setName(draft.name);
         setLogo(draft.logo);
         setSaved(false);
         setError(null);
         if (!initialDraft) {
-            getBowl(bowl).then((found) => {
-                if (scope.active && found?.logo && draftRef.current.logo === '') {
-                    draftRef.current = { ...draftRef.current, logo: found.logo };
-                    setLogo(found.logo);
-                }
-            });
+            getBowl(bowl)
+                .then((found) => {
+                    if (!scope.active || !found) {
+                        return;
+                    }
+                    const stored = found.logo || '';
+                    savedRef.current = { name: found.name || bowl, logo: stored };
+                    if (draftRef.current.logo === '' && stored) {
+                        draftRef.current = { ...draftRef.current, logo: stored };
+                        setLogo(stored);
+                    }
+                    setError(null);
+                })
+                .catch((err) => {
+                    if (scope.active) {
+                        setError(err.message || 'Failed to load bowl');
+                    }
+                });
         }
         return () => {
             scope.active = false;
@@ -63,13 +77,14 @@ const BowlMetaEditor = ({ bowl, onSaved, initialDraft }) => {
             });
             if (scope.active) {
                 const current = draftRef.current;
+                const saved = savedRef.current;
                 const nameChanged = current.name !== submitted.name;
-                const logoChanged = current.logo !== submitted.logo;
+                const logoChanged = current.logo !== saved.logo;
                 setSaved(!nameChanged && !logoChanged);
                 if (nameChanged || logoChanged) {
                     onSaved(result.bowl, {
                         name: nameChanged ? current.name : result.bowl,
-                        logo: logoChanged ? current.logo : '',
+                        logo: logoChanged ? current.logo : submitted.logo.trim(),
                     });
                 } else {
                     onSaved(result.bowl);

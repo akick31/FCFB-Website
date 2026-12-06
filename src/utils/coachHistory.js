@@ -82,10 +82,15 @@ export const buildTeamCoachHistory = (transactions, teamName, discordIdToUsernam
 
         const key = `${position}|${coach}`;
         if (type === 'HIRED' || type === 'HIRED_INTERIM') {
-            if (open[key]) {
+            const interim = type === 'HIRED_INTERIM';
+            const existing = open[key];
+            if (existing && !(existing.interim && !interim)) {
                 return;
             }
-            const interim = type === 'HIRED_INTERIM';
+            if (existing) {
+                stints.push({ ...existing, endDate: date });
+                delete open[key];
+            }
             if (!interim) {
                 Object.entries(open)
                     .filter(([, stint]) => stint.position === position && !stint.interim)

@@ -56,7 +56,11 @@ const RetireStadiumButton = ({ stadium, onChanged }) => {
                 maxWidth="sm"
                 fullWidth
             >
-                <DialogTitle sx={{ fontWeight: 800 }}>Retire {stadium.name}?</DialogTitle>
+                <DialogTitle sx={{ fontWeight: 800 }}>
+                    {error && !upcoming
+                        ? `Could not ${stadium.active ? 'retire' : 'restore'} the stadium`
+                        : `Retire ${stadium.name}?`}
+                </DialogTitle>
                 <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     {error && <Alert severity="error">{error}</Alert>}
                     {upcoming && (

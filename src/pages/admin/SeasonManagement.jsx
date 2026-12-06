@@ -16,9 +16,8 @@ import {
 } from '../../api/seasonApi';
 import { getCurrentOffseason, startOffseason, endOffseason } from '../../api/offseasonApi';
 import { validateSchedule } from '../../api/scheduleApi';
+import { camelOrSnakeField } from '../../utils/fieldHelper';
 import { primaryButtonSx, secondaryButtonSx } from '../../styles/controls';
-
-const camelOrSnakeField = (obj, camel, snake) => obj?.[camel] ?? obj?.[snake];
 
 const btnDangerSx = { ...primaryButtonSx, background: 'var(--live)' };
 const dialogPaperSx = { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)' };

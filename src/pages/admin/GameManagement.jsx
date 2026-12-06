@@ -120,8 +120,15 @@ const GameManagement = () => {
                     return;
                 }
                 console.error('Failed to fetch current season/week:', err);
+                const fallbackSeasons = await allSeasonsPromise;
+                if (!active) {
+                    return;
+                }
+                season = fallbackSeasons[0]?.season_number ?? fallbackSeasons[0]?.seasonNumber ?? null;
                 setError('Failed to load current season/week');
-                return;
+                if (!season) {
+                    return;
+                }
             }
             if (!active) {
                 return;

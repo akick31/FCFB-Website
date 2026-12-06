@@ -11,6 +11,7 @@ import {
     EventNote,
     Code,
     Palette,
+    Brush,
     FontDownload,
     Stadium,
 } from '@mui/icons-material';
@@ -24,7 +25,7 @@ export const adminNavigationItems = [
     { label: 'Game Management', icon: <SportsFootball />, path: '/admin/game-management' },
     { label: 'Schedule Management', icon: <CalendarMonth />, path: '/admin/scheduling' },
     { label: 'Team Appearance', icon: <Palette />, path: '/admin/team-appearance' },
-    { label: 'Postseason Appearance', icon: <Palette />, path: '/admin/postseason-appearance' },
+    { label: 'Postseason Appearance', icon: <Brush />, path: '/admin/postseason-appearance' },
     { label: 'Stadiums', icon: <Stadium />, path: '/admin/stadiums' },
     { label: 'Fonts', icon: <FontDownload />, path: '/admin/fonts' },
     { label: 'Rankings Management', icon: <FormatListNumbered />, path: '/admin/rankings' },

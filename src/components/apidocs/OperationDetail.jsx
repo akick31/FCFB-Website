@@ -152,6 +152,7 @@ const OperationDetail = ({ operation, apiKey }) => {
                 data,
                 headers: { 'X-Api-Key': apiKey, 'X-Client-Name': 'fcfb-website' },
                 responseType: operation.binaryResponse ? 'blob' : 'json',
+                signal: controller.signal,
             });
             if (controller.signal.aborted) {
                 return;

@@ -94,7 +94,7 @@ test('reset strength and confirmation validation still prevent requests', () => 
     const input = screen.getByLabelText('New password');
     fireEvent.change(input, { target: { value: 'weak' } });
     fireEvent.submit(input.closest('form'));
-    expect(screen.getByText('Password must be 8-255 characters with at least one special character.')).toBeTruthy();
+    expect(screen.getByText('Password must be 8-72 characters with at least one special character.')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'StrongPass!' } });
     fireEvent.submit(input.closest('form'));
     expect(screen.getByText('Passwords do not match')).toBeTruthy();

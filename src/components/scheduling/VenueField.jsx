@@ -20,12 +20,26 @@ const VenueField = ({
     placeholder = 'Pick a stadium or type a new one',
 }) => {
     const [stadiums, setStadiums] = useState([]);
+    const [stadiumsLoaded, setStadiumsLoaded] = useState(false);
+    const [stadiumError, setStadiumError] = useState(null);
 
     useEffect(() => {
         let active = true;
         getStadiums()
-            .then((loaded) => active && setStadiums(loaded))
-            .catch(() => {});
+            .then((loaded) => {
+                if (active) {
+                    setStadiums(loaded);
+                    setStadiumsLoaded(true);
+                }
+            })
+            .catch((err) => {
+                if (!active) {
+                    return;
+                }
+                console.error('Failed to load stadiums:', err);
+                setStadiumError('Could not load stadiums');
+                setStadiumsLoaded(true);
+            });
         return () => {
             active = false;
         };
@@ -36,6 +50,7 @@ const VenueField = ({
         [stadiums]
     );
     const isNew = Boolean(value.trim()) && !stadiums.some((stadium) => stadium.name === value.trim());
+    const showNewStadium = stadiumsLoaded && !stadiumError && isNew;
 
     return (
         <Box>
@@ -64,9 +79,14 @@ const VenueField = ({
                         {...params}
                         size="small"
                         placeholder={placeholder}
-                        error={error}
+                        error={error || Boolean(stadiumError)}
                         helperText={
-                            helperText || (isNew ? 'New stadium: it will be added with the standard design.' : ' ')
+                            helperText ||
+                            (stadiumError
+                                ? stadiumError
+                                : showNewStadium
+                                  ? 'New stadium: it will be added with the standard design.'
+                                  : ' ')
                         }
                     />
                 )}

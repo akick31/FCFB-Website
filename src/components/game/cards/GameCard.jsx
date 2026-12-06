@@ -252,7 +252,6 @@ const GameCard = ({ game, teamsMap, compact = false, statsByGame }) => {
                 />
                 <Box sx={{ ml: 'auto', display: 'flex', gap: 0.6, alignItems: 'center' }}>
                     {game.close_game && ongoing && <StatusPill variant="close">Close</StatusPill>}
-                    {game.upset_alert && ongoing && <StatusPill variant="upset">Upset</StatusPill>}
                     {game.game_mode === 'CHEW' && <StatusPill variant="chew">Chew</StatusPill>}
                     {ongoing ? (
                         <StatusPill variant="live">

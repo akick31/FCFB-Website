@@ -81,15 +81,23 @@ test('an obsolete failure cannot end loading for the new coach', async () => {
     expect(console.error).not.toHaveBeenCalled();
 });
 
-test('a failed coach read recovers as not found on the next route', async () => {
-    getUserByUsernameOrCoachName.mockRejectedValueOnce({ message: 'sensitive transport detail' });
+test('a failed coach read is a load error, not "not found", and recovers on the next route', async () => {
+    getUserByUsernameOrCoachName.mockRejectedValueOnce(new Error('sensitive transport detail'));
     const { rerender } = render(page);
+    await act(async () => {});
+    expect(screen.getByText('Failed to load coach')).toBeTruthy();
+    expect(console.error).toHaveBeenCalled();
+    await switchToBeta(rerender);
+    expect(screen.queryByText('Failed to load coach')).toBeNull();
+    expect(screen.getByLabelText('Coach name').value).toBe('Coach B');
+});
+
+test('a missing coach is reported as not found without a load error', async () => {
+    getUserByUsernameOrCoachName.mockResolvedValueOnce(null);
+    render(page);
     await act(async () => {});
     expect(screen.getByText('Coach not found')).toBeTruthy();
     expect(console.error).not.toHaveBeenCalled();
-    await switchToBeta(rerender);
-    expect(screen.queryByText('Coach not found')).toBeNull();
-    expect(screen.getByLabelText('Coach name').value).toBe('Coach B');
 });
 
 test('a previous save failure cannot affect the new coach editor', async () => {

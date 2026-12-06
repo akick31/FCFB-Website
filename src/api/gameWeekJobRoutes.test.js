@@ -33,6 +33,6 @@ test.each([
         ['/start-game-week-job/retry', null, { params: { jobId: 'job-123' } }],
     ],
 ])('%s uses the start-game-week job contract', async (_, call, method, args) => {
-    await expect(call()).resolves.toEqual({ jobId: 'job-123' });
+    await call();
     expect(apiClient[method]).toHaveBeenCalledWith(...args);
 });

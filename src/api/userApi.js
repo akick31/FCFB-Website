@@ -23,6 +23,9 @@ export const getUserByUsernameOrCoachName = async (name) => {
         const response = await apiClient.get('/user/username-or-coach-name', { params: { name } });
         return response.data;
     } catch (error) {
+        if (error.response?.status === 404) {
+            return null;
+        }
         console.error('Failed to fetch user by username or coach name:');
         if (error.response) {
             throw new Error(error.response.data.error || 'Failed to fetch user by username or coach name');
@@ -148,15 +151,9 @@ export const revokeApiKey = async () => {
     }
 };
 
-export const updateScoutingReportHiddenColumns = async (userId, hiddenColumns) => {
-    if (!userId) {
-        throw new Error('User ID is required');
-    }
-
+export const updateScoutingReportHiddenColumns = async (hiddenColumns) => {
     try {
-        const response = await apiClient.put('/user/scouting-report-columns', hiddenColumns, {
-            params: { id: userId },
-        });
+        const response = await apiClient.put('/user/scouting-report-columns', hiddenColumns);
         return response.data;
     } catch (error) {
         console.error('Failed to update scouting report columns:');

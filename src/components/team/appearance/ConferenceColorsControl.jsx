@@ -43,6 +43,7 @@ const tokenColor = (token, hex, teamColors) => {
 
 const ConferenceColorsControl = ({ team, value, onChange, disabled, teamColors }) => {
     const [colors, setColors] = useState(null);
+    const [failed, setFailed] = useState(false);
     const map = parseMap(value);
 
     useEffect(() => {
@@ -50,11 +51,13 @@ const ConferenceColorsControl = ({ team, value, onChange, disabled, teamColors }
         getConferenceLogoColors(team)
             .then((loaded) => {
                 if (!cancelled) {
+                    setFailed(false);
                     setColors(loaded);
                 }
             })
             .catch(() => {
                 if (!cancelled) {
+                    setFailed(true);
                     setColors([]);
                 }
             });
@@ -77,6 +80,9 @@ const ConferenceColorsControl = ({ team, value, onChange, disabled, teamColors }
         return <CircularProgress size={20} />;
     }
     if (colors.length === 0) {
+        if (failed) {
+            return <Box sx={{ color: 'var(--live)', fontSize: '0.75rem' }}>Couldn't load conference logo colors.</Box>;
+        }
         return <Box sx={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>No conference logo to recolor.</Box>;
     }
 

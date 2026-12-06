@@ -49,14 +49,17 @@ const StadiumDetails = ({ stadium, canEdit, onSaved }) => {
         setSaving(true);
         setError(null);
         try {
-            const saved = await updateStadium(stadium.name, {
+            const payload = {
                 name: form.name.trim(),
-                city: form.city.trim() || null,
-                state: form.state.trim() || null,
-                country: form.country,
                 capacity: form.capacity === '' ? null : Number(form.capacity),
                 dome_style: form.dome_style,
-            });
+            };
+            if (canMove) {
+                payload.city = form.city.trim() || null;
+                payload.state = form.state.trim() || null;
+                payload.country = form.country;
+            }
+            const saved = await updateStadium(stadium.name, payload);
             onSaved(saved);
             setOpen(false);
         } catch (err) {

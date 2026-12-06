@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getGameField } from '../api/stadiumApi';
+import { getGameFieldPreview, releaseGameField } from '../api/stadiumApi';
 
 export const useGameField = (gameId) => {
     const [field, setField] = useState(null);
@@ -8,12 +8,19 @@ export const useGameField = (gameId) => {
         let active = true;
         setField(null);
         if (gameId != null) {
-            getGameField(gameId)
+            getGameFieldPreview(gameId)
                 .then((loaded) => active && setField(loaded))
-                .catch(() => {});
+                .catch((error) => {
+                    if (active) {
+                        console.error('Failed to load game field:', error);
+                    }
+                });
         }
         return () => {
             active = false;
+            if (gameId != null) {
+                releaseGameField(gameId);
+            }
         };
     }, [gameId]);
 

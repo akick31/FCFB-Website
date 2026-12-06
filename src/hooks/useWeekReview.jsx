@@ -55,7 +55,7 @@ const gameRow = (id, label, game, extra = '') =>
 
 const useWeekReview = (week) => {
     const [dialog, setDialog] = useState(null);
-    const { highlights } = week;
+    const highlights = week.highlights ?? { upsets: [], ranked_losses: [], overtime_game_ids: [] };
     const byId = gamesById(week.games);
     const upsets = withScores(highlights.upsets, week.games);
     const spread = highlights.biggest_spread;
@@ -119,7 +119,8 @@ const useWeekReview = (week) => {
         gameRow('closest', 'Closest game', byId[highlights.closest_game_id]),
         gameRow('blowout', 'Biggest blowout', byId[highlights.biggest_blowout_game_id]),
         gameRow('scoring', 'Highest scoring', byId[highlights.highest_scoring_game_id]),
-        fastest && gameRow('fastest', 'Fastest game', byId[fastest.game_id], formatMinutes(fastest.minutes)),
+        fastest?.minutes != null &&
+            gameRow('fastest', 'Fastest game', byId[fastest.game_id], formatMinutes(fastest.minutes)),
         [
             'overtime',
             'Overtime',

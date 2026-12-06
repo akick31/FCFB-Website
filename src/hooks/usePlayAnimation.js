@@ -15,7 +15,12 @@ const usePlayAnimation = (playId) => {
                     setState({ status: 'ready', url });
                 }
             })
-            .catch(() => active && setState({ status: 'failed', url: null }));
+            .catch(() => active && setState({ status: 'failed', url: null }))
+            .finally(() => {
+                if (!active && url) {
+                    URL.revokeObjectURL(url);
+                }
+            });
         return () => {
             active = false;
             if (url) {

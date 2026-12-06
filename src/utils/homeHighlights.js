@@ -65,11 +65,12 @@ export const eloMovers = (rows, week, limit = 5) => {
             if (latestIndex < 1) {
                 return null;
             }
-            const latest = sorted[latestIndex];
+            const latest = Math.round(sorted[latestIndex].elo);
+            const prior = Math.round(sorted[latestIndex - 1].elo);
             return {
                 team,
-                value: Math.round(latest.elo),
-                change: Math.round(latest.elo - sorted[latestIndex - 1].elo),
+                value: latest,
+                change: latest - prior,
             };
         })
         .filter((move) => move && move.change !== 0);

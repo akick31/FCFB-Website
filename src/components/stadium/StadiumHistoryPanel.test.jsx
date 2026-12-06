@@ -44,3 +44,10 @@ test('people who cannot edit see the history without a revert button', async () 
     await act(async () => {});
     expect(screen.queryByRole('button', { name: 'Revert' })).toBeNull();
 });
+
+test('a failed history load shows the failure reason', async () => {
+    getStadiumHistory.mockRejectedValue(new Error('history service down'));
+    render(<StadiumHistoryPanel stadium="War Memorial Stadium" canRevert onReverted={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByText("Couldn't load the history: history service down.")).toBeTruthy();
+});

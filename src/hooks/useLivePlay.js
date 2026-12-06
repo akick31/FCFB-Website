@@ -15,7 +15,11 @@ const useLivePlay = (game, ongoing) => {
                     setPlay({ gameId: game.game_id, value: next });
                 }
             })
-            .catch(() => {});
+            .catch((error) => {
+                if (active) {
+                    console.error('Failed to load previous play:', error);
+                }
+            });
         return () => {
             active = false;
         };

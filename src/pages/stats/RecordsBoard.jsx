@@ -423,35 +423,42 @@ const RecordsBoard = ({ user }) => {
             </PageHeading>
 
             <Box sx={{ display: 'flex', gap: 1, mb: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                {!loading &&
-                    availableGroups.map((group) => {
-                        const on = group === activeCategory;
-                        return (
-                            <Box
-                                key={group}
-                                component="button"
-                                type="button"
-                                role="tab"
-                                aria-selected={on}
-                                onClick={() => setCategory(group)}
-                                sx={{
-                                    border: '1px solid var(--line)',
-                                    borderRadius: 'var(--r-sm)',
-                                    background: on ? 'var(--brand-deep)' : 'var(--surface)',
-                                    color: on ? '#fff' : 'var(--text-muted)',
-                                    font: 'inherit',
-                                    fontSize: '0.78rem',
-                                    fontWeight: 700,
-                                    padding: '7px 13px',
-                                    cursor: 'pointer',
-                                    whiteSpace: 'nowrap',
-                                    '&:hover': on ? {} : { background: 'var(--surface-2)' },
-                                }}
-                            >
-                                {group}
-                            </Box>
-                        );
-                    })}
+                {!loading && (
+                    <Box
+                        role="tablist"
+                        aria-label="Record category"
+                        sx={{ display: 'flex', flexWrap: 'wrap', gap: '1px', alignItems: 'center' }}
+                    >
+                        {availableGroups.map((group) => {
+                            const on = group === activeCategory;
+                            return (
+                                <Box
+                                    key={group}
+                                    component="button"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={on}
+                                    onClick={() => setCategory(group)}
+                                    sx={{
+                                        border: '1px solid var(--line)',
+                                        borderRadius: 'var(--r-sm)',
+                                        background: on ? 'var(--brand-deep)' : 'var(--surface)',
+                                        color: on ? '#fff' : 'var(--text-muted)',
+                                        font: 'inherit',
+                                        fontSize: '0.78rem',
+                                        fontWeight: 700,
+                                        padding: '7px 13px',
+                                        cursor: 'pointer',
+                                        whiteSpace: 'nowrap',
+                                        '&:hover': on ? {} : { background: 'var(--surface-2)' },
+                                    }}
+                                >
+                                    {group}
+                                </Box>
+                            );
+                        })}
+                    </Box>
+                )}
                 <Box sx={{ flex: 1 }} />
                 {!isLeagueOnlyTab && scope === 'conference' && (
                     <ConferencePill

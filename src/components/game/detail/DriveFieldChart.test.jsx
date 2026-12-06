@@ -71,21 +71,20 @@ const arcPeak = (lastPlay) => {
             {...marks}
         />
     );
+    // The arc's peak is its parabola vertex at 50% progress, so by 150 ms of the
+    // 200 ms animation the full peak is already drawn. At 200 ms the component
+    // completes the animation and clears the polyline, so that is not a valid
+    // sampling point for the arc.
     act(() => {
         jest.advanceTimersByTime(150);
     });
     const staticBar = container.querySelector('rect[rx]');
-    const rowHeight = Number(staticBar.getAttribute('height')) / 0.32; // BAR_SHARE
-    const rowBarTop = Number(staticBar.getAttribute('y')) + rowHeight;
-    const peakY = Math.min(
-        ...container
-            .querySelector('polyline')
-            .getAttribute('points')
-            .split(' ')
-            .map((point) => Number(point.split(',')[1]))
-    );
+    const barTop = Number(staticBar.getAttribute('y'));
+    const points = container.querySelector('polyline').getAttribute('points').trim().split(/\s+/).filter(Boolean);
     unmount();
-    return { rowBarTop, peakY };
+    expect(points.length).toBeGreaterThan(0);
+    const peakY = Math.min(...points.map((point) => Number(point.split(',')[1])));
+    return { barTop, peakY };
 };
 
 test('animated pass and kick arcs stay inside their row band, with kicks arcing higher than passes', () => {
@@ -93,8 +92,8 @@ test('animated pass and kick arcs stay inside their row band, with kicks arcing 
     const pass = arcPeak(passPlay);
     const kick = arcPeak(puntPlay);
     jest.useRealTimers();
-    expect(pass.peakY).toBeGreaterThanOrEqual(pass.rowBarTop);
-    expect(kick.peakY).toBeGreaterThanOrEqual(kick.rowBarTop);
+    expect(pass.peakY).toBeGreaterThanOrEqual(pass.barTop);
+    expect(kick.peakY).toBeGreaterThanOrEqual(kick.barTop);
     expect(kick.peakY).toBeLessThan(pass.peakY);
 });
 

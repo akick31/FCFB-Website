@@ -52,3 +52,24 @@ test('a typed name close to an existing stadium suggests it', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mercedes-Benz Stadium' }));
     expect(screen.getByRole('combobox').value).toBe('Mercedes-Benz Stadium');
 });
+
+test('a name typed before the stadium registry loads does not announce a new stadium', () => {
+    getStadiums.mockReturnValueOnce(new Promise(() => {}));
+    render(<Host />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Aviva Stadium' } });
+    expect(screen.queryByText('New stadium: it will be added with the standard design.')).toBeNull();
+    expect(screen.getByRole('combobox').getAttribute('aria-invalid')).toBe('false');
+});
+
+test('a failed stadium lookup shows an error instead of a new-stadium hint', async () => {
+    getStadiums.mockRejectedValueOnce(new Error('stadium service down'));
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = render(<Host />);
+    await act(async () => {});
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Aviva Stadium' } });
+    expect(screen.getByText('Could not load stadiums')).toBeTruthy();
+    expect(screen.getByRole('combobox').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.queryByText('New stadium: it will be added with the standard design.')).toBeNull();
+    expect(consoleError).toHaveBeenCalledWith('Failed to load stadiums:', expect.any(Error));
+    unmount();
+});

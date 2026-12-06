@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getConferenceRules, saveConferenceRules } from '../api/scheduleApi';
+import { formatConference } from './useConferencesMap';
 
 const DEFAULT_CONFERENCE_GAMES = 9;
 
@@ -74,10 +75,12 @@ const useConferenceRules = ({ code, onError, onSuccess }) => {
             await saveConferenceRules(code, numConferenceGames, updated);
             if (scope.active) {
                 setProtectedRivalries(updated);
+                onSuccess?.('Rivalry removed');
             }
-        } catch {
+        } catch (err) {
             if (scope.active) {
                 console.error('Error removing rivalry');
+                onError?.(err.message || 'Failed to remove rivalry');
             }
         }
     };
@@ -139,7 +142,11 @@ const useConferenceRules = ({ code, onError, onSuccess }) => {
     };
 
     const handleSaveRules = async (conferenceCode, numGames, rivalries, divisionList) => {
+        const scope = requestScopeRef.current;
         await saveConferenceRules(conferenceCode, numGames, rivalries, divisionList);
+        if (scope?.active) {
+            onSuccess?.(`Conference rules saved for ${formatConference(conferenceCode)}`);
+        }
     };
 
     return {

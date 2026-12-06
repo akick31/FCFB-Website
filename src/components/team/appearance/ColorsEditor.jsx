@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, useMemo } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Box, Alert, CircularProgress } from '@mui/material';
 import PropTypes from 'prop-types';
 import Panel from '../../ui/Panel';
@@ -14,38 +14,58 @@ const toolbarSx = {
     borderBottom: '1px solid var(--line)',
 };
 const toolbarTitleSx = { fontWeight: 800, fontSize: '0.9rem' };
+const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/i;
 
-const ColorRow = ({ label, value, onChange, disabled }) => (
-    <Box>
-        <Box sx={labelSx}>{label}</Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Box
-                component="input"
-                type="color"
-                disabled={disabled}
-                value={value || '#000000'}
-                onChange={(event) => onChange(event.target.value.toUpperCase())}
-                sx={{
-                    width: 42,
-                    height: 38,
-                    p: '2px',
-                    border: '1px solid var(--line)',
-                    borderRadius: 'var(--r-sm)',
-                    background: 'var(--surface-2)',
-                    cursor: disabled ? 'default' : 'pointer',
-                }}
-            />
-            <Box
-                component="input"
-                disabled={disabled}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                placeholder="#RRGGBB"
-                sx={inputSx}
-            />
+const ColorRow = ({ label, value, onChange, disabled }) => {
+    const [invalid, setInvalid] = useState(false);
+
+    useEffect(() => {
+        setInvalid(false);
+    }, [value]);
+
+    const handleHexChange = (event) => {
+        const next = event.target.value;
+        if (next === '' || HEX_COLOR.test(next)) {
+            setInvalid(false);
+            onChange(next);
+        } else {
+            setInvalid(true);
+        }
+    };
+
+    return (
+        <Box>
+            <Box sx={labelSx}>{label}</Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Box
+                    component="input"
+                    type="color"
+                    disabled={disabled}
+                    value={value || '#000000'}
+                    onChange={(event) => onChange(event.target.value.toUpperCase())}
+                    sx={{
+                        width: 42,
+                        height: 38,
+                        p: '2px',
+                        border: '1px solid var(--line)',
+                        borderRadius: 'var(--r-sm)',
+                        background: 'var(--surface-2)',
+                        cursor: disabled ? 'default' : 'pointer',
+                    }}
+                />
+                <Box
+                    component="input"
+                    disabled={disabled}
+                    value={value}
+                    onChange={handleHexChange}
+                    placeholder="#RRGGBB"
+                    sx={inputSx}
+                />
+            </Box>
+            {invalid && <Box sx={{ color: 'var(--live)', fontSize: '0.7rem' }}>Use #RGB or #RRGGBB</Box>}
         </Box>
-    </Box>
-);
+    );
+};
 
 ColorRow.propTypes = {
     label: PropTypes.string.isRequired,

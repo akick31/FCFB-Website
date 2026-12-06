@@ -64,17 +64,22 @@ test('reopening the dialog fetches the preview again', async () => {
     await screen.findByRole('img', { name: 'Overhead field preview' });
     expect(getMatchupPreview).toHaveBeenCalledTimes(1);
 
-    act(() => {
-        rerender(<MatchupPreviewDialog open={false} scheduleId={7} onClose={() => {}} />);
-    });
-    await act(async () => {
-        // Let the exit transition finish so the panes unmount before reopening.
-        await new Promise((resolve) => setTimeout(resolve, 400));
-    });
+    jest.useFakeTimers();
+    try {
+        act(() => {
+            rerender(<MatchupPreviewDialog open={false} scheduleId={7} onClose={() => {}} />);
+        });
+        await act(async () => {
+            // Let the exit transition finish so the panes unmount before reopening.
+            jest.advanceTimersByTime(400);
+        });
+        act(() => {
+            rerender(<MatchupPreviewDialog open scheduleId={7} onClose={() => {}} />);
+        });
+    } finally {
+        jest.useRealTimers();
+    }
 
-    act(() => {
-        rerender(<MatchupPreviewDialog open scheduleId={7} onClose={() => {}} />);
-    });
     await screen.findByRole('img', { name: 'Overhead field preview' });
     expect(getMatchupPreview).toHaveBeenCalledTimes(2);
     expect(getMatchupPreview).toHaveBeenLastCalledWith(7, 'FIELD');

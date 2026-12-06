@@ -4,7 +4,7 @@ export const validateEmail = (value) => {
 };
 
 export const isStrongPassword = (password) => {
-    if (password.length < 8 || password.length > 255) {
+    if (password.length < 8 || password.length > 72) {
         return false;
     }
     const specialCharacters = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/;

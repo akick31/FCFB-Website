@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Alert, CircularProgress } from '@mui/material';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PageWrap from '../../components/layout/PageWrap';
@@ -27,24 +27,51 @@ const StadiumPage = () => {
     const [games, setGames] = useState(null);
     const [error, setError] = useState(null);
     const [editing, setEditing] = useState(false);
+    const scopeRef = useRef(null);
 
-    const load = useCallback(async () => {
-        try {
-            const loadedStadium = byId ? await getStadiumById(pathId) : await getStadium(name);
-            setStadium(loadedStadium);
-            setGames(await getStadiumGames(loadedStadium.name));
-            if (!byId && loadedStadium.id) {
-                navigate(stadiumPath(loadedStadium), { replace: true });
+    const load = useCallback(
+        async (scope) => {
+            if (!scope.active) {
+                return;
             }
-            setError(null);
-        } catch (err) {
-            setError(err.message);
-        }
-    }, [byId, pathId, name, navigate]);
+            const request = {};
+            scope.request = request;
+            try {
+                const loadedStadium = byId ? await getStadiumById(pathId) : await getStadium(name);
+                if (!scope.active || scope.request !== request) {
+                    return;
+                }
+                setStadium({
+                    ...loadedStadium,
+                    teams: loadedStadium.teams || [],
+                    conferences: loadedStadium.conferences || [],
+                });
+                const loadedGames = await getStadiumGames(loadedStadium.name);
+                if (!scope.active || scope.request !== request) {
+                    return;
+                }
+                setGames({ ...loadedGames, records: loadedGames.records || [], games: loadedGames.games || [] });
+                if (!byId && loadedStadium.id) {
+                    navigate(stadiumPath(loadedStadium), { replace: true });
+                }
+                setError(null);
+            } catch (err) {
+                if (scope.active && scope.request === request) {
+                    setError(err.message || 'Failed to load stadium');
+                }
+            }
+        },
+        [byId, pathId, name, navigate]
+    );
 
     useEffect(() => {
+        const scope = { active: true };
+        scopeRef.current = scope;
         setStadium(null);
-        load();
+        load(scope);
+        return () => {
+            scope.active = false;
+        };
     }, [load]);
 
     if (error) {
@@ -125,9 +152,9 @@ const StadiumPage = () => {
                     stadium={stadium}
                     onClose={() => {
                         setEditing(false);
-                        load();
+                        load(scopeRef.current);
                     }}
-                    onChanged={load}
+                    onChanged={() => load(scopeRef.current)}
                     onMoved={(movedTo) => {
                         setEditing(false);
                         navigate(stadiumPath({ name: movedTo }), { replace: true });

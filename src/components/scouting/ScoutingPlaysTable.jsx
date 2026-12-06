@@ -22,7 +22,7 @@ const ScoutingPlaysTable = ({ visibleColumns, filteredPlays }) => (
                         const cell = typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : (value ?? '');
                         return (
                             <td key={column} className={`lft${column === 'play_id' ? ' stick' : ''}`}>
-                                {column === 'game_id' ? (
+                                {column === 'game_id' && play.game_id != null ? (
                                     <Box
                                         component={Link}
                                         to={`/game-details/${play.game_id}`}

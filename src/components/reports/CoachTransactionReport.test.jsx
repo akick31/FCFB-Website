@@ -9,6 +9,10 @@ jest.mock('react-router-dom', () => {
     return jest.requireActual('react-router-dom');
 });
 jest.mock('../ui/TeamMark', () => ({ __esModule: true, default: () => null }));
+// Drive the page size from the test instead of parsing it back out of the
+// component's own footer, so the row count is checked against an independent
+// expectation rather than the value it was computed from.
+jest.mock('../../hooks/useFitCount', () => ({ __esModule: true, default: () => [jest.fn(), 8] }));
 
 const move = (team, day, transaction = 'HIRED', coach = 'coach') => ({
     team,
@@ -38,13 +42,13 @@ test('the feed lists the newest moves first', () => {
     expect(coaches).toEqual(['@new', '@old']);
 });
 
-test('the table view pages the moves to fit the window', () => {
+test('the table view pages the moves to the window size', () => {
+    const pageSize = 8;
     const transactions = Array.from({ length: 60 }, (_, index) => move('Alpha', (index % 28) + 1));
     render(<Harness transactions={transactions} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Table' }));
-    const [, shown] = screen.getByText(/of 60 transactions/).textContent.match(/^1-(\d+) of 60/);
-    expect(Number(shown)).toBeLessThan(60);
-    expect(screen.getAllByRole('row')).toHaveLength(Number(shown) + 1);
+    expect(screen.getAllByRole('row')).toHaveLength(pageSize + 1);
+    expect(screen.getByText(`1-${pageSize} of 60 transactions`)).toBeTruthy();
     expect(screen.getByText('60 total')).toBeTruthy();
 });
 

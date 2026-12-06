@@ -40,6 +40,17 @@ test.each(['operation', 'key'])(
     }
 );
 
+test('an in-flight request carries the abort signal that endpoint or key changes fire', () => {
+    axios.request.mockReturnValue(new Promise(() => {}));
+    const { rerender } = render(<OperationDetail operation={operation} apiKey="first-key" />);
+    fireEvent.click(screen.getByRole('button', { name: /Send/i }));
+    const signal = axios.request.mock.calls[0][0].signal;
+    expect(signal).toBeTruthy();
+    expect(signal.aborted).toBe(false);
+    rerender(<OperationDetail operation={{ ...operation, id: 'second', path: '/second' }} apiKey="first-key" />);
+    expect(signal.aborted).toBe(true);
+});
+
 test('request-body editing retains the JSON payload and current response', async () => {
     axios.request.mockResolvedValue({ status: 201, data: 'created' });
     render(<OperationDetail operation={{ ...operation, method: 'POST', requestBody: {} }} apiKey="test-key" />);

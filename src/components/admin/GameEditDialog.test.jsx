@@ -45,6 +45,17 @@ const alpha = {
     weather_overridden: true,
 };
 const beta = { id: 'B', homeTeam: 'Home B', awayTeam: 'Away B', season: 11, week: 1 };
+const alphaWire = {
+    id: 'A',
+    home_team: 'Home A',
+    away_team: 'Away A',
+    season: 11,
+    week: 1,
+    weather_condition: 'HEAVY_SNOW',
+    temperature_f: 24,
+    wind_mph: 12,
+    weather_overridden: true,
+};
 const actions = [
     ['Save changes', updateGame, 'Game updated successfully!', 'Failed to update game'],
     ['Restart game', restartGame, 'Game restarted successfully!', 'Failed to restart game'],
@@ -159,7 +170,7 @@ test.each(actions)('%s completion cannot update or reload a different game', asy
     await act(async () => resolveWrite());
     expect(screen.queryByText(successMessage)).toBeNull();
     expect(actionButton('Save changes').disabled).toBe(false);
-    expect(api).toHaveBeenCalledWith(label === 'Save changes' ? alpha : 'A');
+    expect(api).toHaveBeenCalledWith(label === 'Save changes' ? alphaWire : 'A');
     expect(getGameById).toHaveBeenCalledTimes(2);
     expect(getAllPlaysByGameId).toHaveBeenCalledTimes(2);
 });
@@ -187,7 +198,7 @@ test.each(actions)('%s preserves its current success, payload and reload behavio
     await act(async () => {});
     await act(async () => fireEvent.click(actionButton(label)));
     expect(screen.getByText(message)).toBeTruthy();
-    expect(api).toHaveBeenCalledWith(label === 'Save changes' ? alpha : 'A');
+    expect(api).toHaveBeenCalledWith(label === 'Save changes' ? alphaWire : 'A');
     expect(getGameById).toHaveBeenCalledTimes(['Restart game', 'Rollback play'].includes(label) ? 2 : 1);
     expect(getAllPlaysByGameId).toHaveBeenCalledTimes(label === 'Rollback play' ? 2 : 1);
 });
@@ -298,6 +309,30 @@ test('resetting weather calls the reset route, confirms, and reloads the game', 
     expect(resetGameWeather).toHaveBeenCalledWith('A');
     expect(screen.getByText('Weather reset to computed.')).toBeTruthy();
     expect(getGameById).toHaveBeenCalledTimes(2);
+});
+
+test('save sends a snake_case wire payload after editing multi-word fields', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    fireEvent.change(screen.getByLabelText('Game type'), { target: { value: 'SCRIMMAGE' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Score & state' }));
+    fireEvent.change(screen.getByLabelText('Home score'), { target: { value: '28' } });
+    await act(async () => fireEvent.click(actionButton('Save changes')));
+    expect(updateGame).toHaveBeenCalledTimes(1);
+    const [payload] = updateGame.mock.calls[0];
+    expect(Object.keys(payload).some((key) => /[a-z][A-Z]/.test(key))).toBe(false);
+    expect(payload.game_type).toBe('SCRIMMAGE');
+    expect(payload.home_score).toBe(28);
+});
+
+test('the flow tab no longer exposes upset alert toggles', async () => {
+    render(<EditGame />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('tab', { name: 'Flow & alerts' }));
+    expect(screen.getByText('Clock stopped')).toBeTruthy();
+    expect(screen.getByText('Close game')).toBeTruthy();
+    expect(screen.queryByText('Upset alert')).toBeNull();
+    expect(screen.queryByText('Upset alert pinged')).toBeNull();
 });
 
 test('a game without a weather condition disables saving until one is chosen', async () => {

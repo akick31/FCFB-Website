@@ -215,6 +215,9 @@ const ScoutingScenarioFilters = ({ filters }) => {
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {customFilters.map((filter) => {
                             const field = CUSTOM_FIELD_CATALOG.find((entry) => entry.key === filter.field);
+                            if (!field) {
+                                return null;
+                            }
                             return (
                                 <Box
                                     key={filter.id}

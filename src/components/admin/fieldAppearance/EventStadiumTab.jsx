@@ -49,6 +49,20 @@ const EventStadiumTab = ({ category, eventKey, venue, onChanged }) => {
 
     const refresh = () => setVersion((current) => current + 1);
 
+    const assignAndRefresh = async (name) => {
+        setSaving(true);
+        setError(null);
+        setChoice(name);
+        try {
+            await assign(name);
+            refresh();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {error && <Alert severity="error">{error}</Alert>}
@@ -100,11 +114,9 @@ const EventStadiumTab = ({ category, eventKey, venue, onChanged }) => {
                         refresh();
                     }}
                     onChanged={refresh}
-                    onMoved={async (name) => {
+                    onMoved={(name) => {
                         setEditing(null);
-                        setChoice(name);
-                        await assign(name);
-                        refresh();
+                        assignAndRefresh(name);
                     }}
                 />
             )}
@@ -112,13 +124,13 @@ const EventStadiumTab = ({ category, eventKey, venue, onChanged }) => {
                 open={creating}
                 category={category}
                 eventKey={eventKey}
-                onClose={async (created) => {
+                onClose={(created) => {
                     setCreating(false);
                     if (created) {
-                        setChoice(created);
-                        await assign(created);
+                        assignAndRefresh(created);
+                    } else {
+                        refresh();
                     }
-                    refresh();
                 }}
             />
         </Box>

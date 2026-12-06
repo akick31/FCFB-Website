@@ -45,3 +45,15 @@ test('elo movers use each team change from its previous game', () => {
     expect(movers.risers).toEqual([{ team: 'A', value: 1530, change: 30 }]);
     expect(movers.fallers).toEqual([{ team: 'B', value: 1480, change: -20 }]);
 });
+
+test('elo movers round each week before computing the change so the display values agree', () => {
+    const rows = [
+        { team: 'A', week: 1, elo: 1499.7 },
+        { team: 'A', week: 2, elo: 1500.4 },
+        { team: 'B', week: 1, elo: 1499.6 },
+        { team: 'B', week: 2, elo: 1500.4 },
+    ];
+    const movers = eloMovers(rows, 2);
+    expect(movers.risers).toEqual([]);
+    expect(movers.fallers).toEqual([]);
+});

@@ -313,10 +313,9 @@ const PostseasonAdminTab = ({
         const plan = playoffAdvancement(game, winner, schedule || postseasonSchedule, season);
         if (plan.operation === 'update') {
             await updateScheduleEntry(plan.scheduleEntryId, plan.entry);
-        } else {
-            await createScheduleEntry(plan.entry);
+            return { message: plan.message, created: null };
         }
-        return plan.message;
+        return { message: plan.message, created: await createScheduleEntry(plan.entry) };
     };
 
     const handleAdvanceTeam = async () => {
@@ -325,8 +324,8 @@ const PostseasonAdminTab = ({
             return;
         }
         try {
-            const msg = await advanceTeamToNextRound(advanceGame, advanceWinner);
-            onShowSnackbar(msg);
+            const { message } = await advanceTeamToNextRound(advanceGame, advanceWinner);
+            onShowSnackbar(message);
             setAdvanceDialogOpen(false);
             setAdvanceGame(null);
             setAdvanceWinner('');
@@ -396,29 +395,33 @@ const PostseasonAdminTab = ({
 
                 autoAdvancedRef.current.add(game.id);
                 try {
-                    const msg = await advanceTeamToNextRound(game, winner, localSchedule);
+                    const { message, created } = await advanceTeamToNextRound(game, winner, localSchedule);
                     if (!isCurrent()) {
                         return;
                     }
-                    onShowSnackbar(msg);
+                    onShowSnackbar(message);
                     advanced = true;
 
-                    const homeSeed = camelOrSnakeField(game, 'playoffHomeSeed', 'playoff_home_seed');
-                    const awaySeed = camelOrSnakeField(game, 'playoffAwaySeed', 'playoff_away_seed');
-                    const winnerSeed = winner === homeTeam ? homeSeed : awaySeed;
-                    localSchedule = [
-                        ...localSchedule,
-                        {
-                            id: `pending-${game.id}`,
-                            game_type: nextRound >= 5 ? 'NATIONAL_CHAMPIONSHIP' : 'PLAYOFFS',
-                            playoff_round: nextRound,
-                            home_team: winner,
-                            away_team: 'OPEN',
-                            playoff_home_seed: winnerSeed,
-                            playoff_away_seed: null,
-                            finished: false,
-                        },
-                    ];
+                    if (created?.id != null) {
+                        localSchedule = [...localSchedule, created];
+                    } else {
+                        const homeSeed = camelOrSnakeField(game, 'playoffHomeSeed', 'playoff_home_seed');
+                        const awaySeed = camelOrSnakeField(game, 'playoffAwaySeed', 'playoff_away_seed');
+                        const winnerSeed = winner === homeTeam ? homeSeed : awaySeed;
+                        localSchedule = [
+                            ...localSchedule,
+                            {
+                                id: `pending-${game.id}`,
+                                game_type: nextRound >= 5 ? 'NATIONAL_CHAMPIONSHIP' : 'PLAYOFFS',
+                                playoff_round: nextRound,
+                                home_team: winner,
+                                away_team: 'OPEN',
+                                playoff_home_seed: winnerSeed,
+                                playoff_away_seed: null,
+                                finished: false,
+                            },
+                        ];
+                    }
                 } catch {
                     if (isCurrent()) {
                         console.error('Auto-advance failed for game', game.id);

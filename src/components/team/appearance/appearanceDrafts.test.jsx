@@ -70,26 +70,26 @@ test.each(editors)(
         );
         const dirty = jest.fn();
         render(<Host Editor={Editor} props={props} initialSource={source} write={write} dirty={dirty} />);
-        fireEvent.change(editInput(label), { target: { value: 'submitted' } });
+        fireEvent.change(editInput(label), { target: { value: '#444444' } });
         fireEvent.submit(editInput(label).closest('form'));
-        fireEvent.change(editInput(label), { target: { value: 'newer' } });
-        await act(async () => finish({ ...source, [key]: 'submitted' }));
-        expect(editInput(label).value).toBe('newer');
+        fireEvent.change(editInput(label), { target: { value: '#555555' } });
+        await act(async () => finish({ ...source, [key]: '#444444' }));
+        expect(editInput(label).value).toBe('#555555');
         expect(screen.queryByText('Saved')).toBeNull();
         expect(dirty).toHaveBeenLastCalledWith(true);
-        expect(write.mock.calls[0][0][key]).toBe('submitted');
+        expect(write.mock.calls[0][0][key]).toBe('#444444');
     }
 );
 
 test.each(editors)(
     '%s accepts saved normalization when there is no newer edit',
     async (name, Editor, props, source, label, key) => {
-        const write = jest.fn().mockResolvedValue({ ...source, [key]: 'normalized' });
+        const write = jest.fn().mockResolvedValue({ ...source, [key]: '#666666' });
         const dirty = jest.fn();
         render(<Host Editor={Editor} props={props} initialSource={source} write={write} dirty={dirty} />);
-        fireEvent.change(editInput(label), { target: { value: 'submitted' } });
+        fireEvent.change(editInput(label), { target: { value: '#444444' } });
         await act(async () => fireEvent.submit(editInput(label).closest('form')));
-        expect(editInput(label).value).toBe('normalized');
+        expect(editInput(label).value).toBe('#666666');
         expect(screen.getByText('Saved')).toBeTruthy();
         expect(dirty).toHaveBeenLastCalledWith(false);
     }
@@ -134,11 +134,11 @@ test.each(editors)('%s retains newer edits after a rejected save', async (name, 
     );
     const dirty = jest.fn();
     render(<Host Editor={Editor} props={props} initialSource={source} write={write} dirty={dirty} />);
-    fireEvent.change(editInput(label), { target: { value: 'submitted' } });
+    fireEvent.change(editInput(label), { target: { value: '#444444' } });
     fireEvent.submit(editInput(label).closest('form'));
-    fireEvent.change(editInput(label), { target: { value: 'newer' } });
+    fireEvent.change(editInput(label), { target: { value: '#555555' } });
     await act(async () => reject(new Error('save unavailable')));
-    expect(editInput(label).value).toBe('newer');
+    expect(editInput(label).value).toBe('#555555');
     expect(screen.getByText('save unavailable')).toBeTruthy();
     expect(screen.queryByText('Saved')).toBeNull();
     expect(dirty).toHaveBeenLastCalledWith(true);
@@ -219,10 +219,10 @@ test('save completion after unmount does not report the draft as clean', async (
             dirty={dirty}
         />
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Primary logo' }), { target: { value: 'submitted' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Primary logo' }), { target: { value: '#444444' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     unmount();
     dirty.mockClear();
-    await act(async () => finish({ logo: 'submitted' }));
+    await act(async () => finish({ logo: '#444444' }));
     expect(dirty).not.toHaveBeenCalled();
 });

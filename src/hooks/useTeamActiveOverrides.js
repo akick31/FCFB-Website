@@ -43,6 +43,7 @@ const useTeamActiveOverrides = (teams, onSaved, onError) => {
         const submittedOverrides = activeOverrides;
         setSavingActive(true);
         onError(null);
+        let saved = false;
         try {
             await Promise.all(
                 Object.entries(submittedOverrides).map(([name, active]) => {
@@ -50,6 +51,7 @@ const useTeamActiveOverrides = (teams, onSaved, onError) => {
                     return updateTeam({ ...team, active });
                 })
             );
+            saved = true;
             if (!scope.active) {
                 return;
             }
@@ -67,7 +69,12 @@ const useTeamActiveOverrides = (teams, onSaved, onError) => {
             }
         } catch (err) {
             if (scope.active) {
-                onError(err.message || 'Failed to save team status changes');
+                if (saved) {
+                    console.error('Failed to refresh team status after saving:', err);
+                    onError(err.message || 'The changes were saved, but reloading the latest status failed');
+                } else {
+                    onError(err.message || 'Failed to save team status changes');
+                }
             }
         } finally {
             if (scope.active) {

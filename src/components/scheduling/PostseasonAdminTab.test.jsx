@@ -111,6 +111,65 @@ test('active auto-advance preserves sequential winners and one final refresh', a
     expect(props.onRefresh).toHaveBeenCalledTimes(1);
 });
 
+test('a second finished game in the same seed group updates the first game real entry instead of a pending id', async () => {
+    const roundTwoGames = [
+        {
+            id: 40,
+            game_type: 'PLAYOFFS',
+            finished: true,
+            playoff_round: 2,
+            home_team: 'Alpha',
+            away_team: 'Alpha Opponent',
+            home_score: 24,
+            away_score: 10,
+            playoff_home_seed: 1,
+            playoff_away_seed: 16,
+        },
+        {
+            id: 41,
+            game_type: 'PLAYOFFS',
+            finished: true,
+            playoff_round: 2,
+            home_team: 'Bravo',
+            away_team: 'Bravo Opponent',
+            home_score: 30,
+            away_score: 17,
+            playoff_home_seed: 8,
+            playoff_away_seed: 9,
+        },
+    ];
+    createScheduleEntry.mockResolvedValue({
+        id: 99,
+        season: 12,
+        week: 16,
+        homeTeam: 'Alpha',
+        awayTeam: 'OPEN',
+        gameType: 'PLAYOFFS',
+        playoffRound: 3,
+        playoffHomeSeed: 1,
+        playoffAwaySeed: null,
+        finished: false,
+    });
+    render(<PostseasonAdminTab {...props} postseasonSchedule={roundTwoGames} />);
+    await act(async () => {});
+    expect(createScheduleEntry).toHaveBeenCalledTimes(1);
+    expect(createScheduleEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ homeTeam: 'Alpha', awayTeam: 'OPEN', playoffRound: 3, season: 12 })
+    );
+    expect(updateScheduleEntry.mock.calls.map(([id]) => id)).toEqual([99]);
+    expect(updateScheduleEntry).toHaveBeenCalledWith(
+        99,
+        expect.objectContaining({
+            homeTeam: 'Alpha',
+            awayTeam: 'Bravo',
+            playoffRound: 3,
+            playoffHomeSeed: 1,
+            playoffAwaySeed: 8,
+            season: 12,
+        })
+    );
+});
+
 test('changing season with the old schedule still visible cannot advance those games into the new season', async () => {
     let finishFirst;
     createScheduleEntry.mockReturnValueOnce(

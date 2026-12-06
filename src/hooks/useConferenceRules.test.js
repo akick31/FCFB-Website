@@ -4,6 +4,7 @@ import useConferenceRules from './useConferenceRules';
 import { getConferenceRules, saveConferenceRules } from '../api/scheduleApi';
 
 jest.mock('../api/scheduleApi', () => ({ getConferenceRules: jest.fn(), saveConferenceRules: jest.fn() }));
+jest.mock('./useConferencesMap', () => ({ formatConference: (code) => `Formatted ${code}` }));
 const firstRules = {
     numConferenceGames: 8,
     protectedRivalries: [{ team1: 'A', team2: 'B', week: 1 }],
@@ -230,4 +231,36 @@ test('StrictMode replay invalidates the discarded read', async () => {
     expect(result.current.numConferenceGames).toBe(7);
     expect(result.current.divisions).toEqual(secondRules.divisions);
     expect(getConferenceRules).toHaveBeenCalledTimes(2);
+});
+
+test('a current rivalry removal reports success through the callback', async () => {
+    const { result } = renderRules();
+    await act(async () => {});
+    await act(async () => result.current.removeRivalry(0));
+    expect(onSuccess).toHaveBeenCalledWith('Rivalry removed');
+});
+
+test('a failed rivalry removal reports the failure and keeps the existing rivalry', async () => {
+    saveConferenceRules.mockRejectedValueOnce(new Error('Rejected'));
+    const { result } = renderRules();
+    await act(async () => {});
+    await act(async () => result.current.removeRivalry(0));
+    expect(onError).toHaveBeenCalledWith('Rejected');
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(result.current.protectedRivalries).toEqual(firstRules.protectedRivalries);
+});
+
+test('saving rules reports the formatted conference label and surfaces failures to the caller', async () => {
+    const { result } = renderRules();
+    await act(async () => {});
+    await act(async () =>
+        result.current.handleSaveRules('FIRST', 8, firstRules.protectedRivalries, firstRules.divisions)
+    );
+    expect(saveConferenceRules).toHaveBeenCalledWith('FIRST', 8, firstRules.protectedRivalries, firstRules.divisions);
+    expect(onSuccess).toHaveBeenCalledWith('Conference rules saved for Formatted FIRST');
+    saveConferenceRules.mockRejectedValueOnce(new Error('Rejected'));
+    await act(async () => {
+        await expect(result.current.handleSaveRules('FIRST', 8, [], [])).rejects.toThrow('Rejected');
+    });
+    expect(onError).not.toHaveBeenCalled();
 });

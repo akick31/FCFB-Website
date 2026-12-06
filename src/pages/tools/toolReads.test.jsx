@@ -5,7 +5,7 @@ import MatchupPreview from './MatchupPreview';
 import ScoutingReport from './ScoutingReport';
 import HeadToHead from './HeadToHead';
 import CoachTendencyCard from './CoachTendencyCard';
-import { encodeHiddenColumns } from '../../utils/scoutingReport';
+import { PLAY_COLUMNS, encodeHiddenColumns } from '../../utils/scoutingReport';
 import { getCoachStats } from '../../api/coachStatsApi';
 import { getAllTeams, getAllTeamsIncludingInactive } from '../../api/teamApi';
 import { getAllUsers, getUserById, updateScoutingReportHiddenColumns } from '../../api/userApi';
@@ -331,8 +331,7 @@ test('preference failure is handled in the existing error area and can be retrie
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save as default' })));
     expect(screen.getByText('preferences unavailable')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save as default' }).disabled).toBe(false);
-    expect(updateScoutingReportHiddenColumns.mock.calls[0][0]).toBe('1');
-    expect(updateScoutingReportHiddenColumns.mock.calls[0][1].length).toBeGreaterThan(0);
+    expect(updateScoutingReportHiddenColumns.mock.calls[0][0]).toEqual([...PLAY_COLUMNS]);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save as default' })));
     expect(screen.queryByText('preferences unavailable')).toBeNull();
     expect(updateScoutingReportHiddenColumns.mock.calls[1]).toEqual(updateScoutingReportHiddenColumns.mock.calls[0]);
@@ -360,7 +359,7 @@ test.each(['success', 'failure'])('old preference %s cannot affect a replacement
     await act(async () => (outcome === 'success' ? resolve() : reject(new Error('obsolete preferences'))));
     expect(screen.getByRole('button', { name: 'Saving…' }).disabled).toBe(true);
     expect(screen.queryByText('obsolete preferences')).toBeNull();
-    expect(updateScoutingReportHiddenColumns.mock.calls.map(([id]) => id)).toEqual(['1', '2']);
+    expect(updateScoutingReportHiddenColumns.mock.calls).toHaveLength(2);
 });
 
 test('preference rejection after unmount is handled', async () => {
@@ -447,7 +446,7 @@ test('current account column defaults retain their existing save payload', async
     await startScouting();
     openColumns();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save as default' })));
-    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith('1', ['play_id']);
+    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith(['play_id']);
 });
 
 test.each(['account', 'token'])('late column defaults are discarded after a %s replacement', async (replacement) => {
@@ -465,7 +464,7 @@ test.each(['account', 'token'])('late column defaults are discarded after a %s r
     await startScouting();
     openColumns();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save as default' })));
-    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith(replacement === 'account' ? '2' : '1', []);
+    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith([]);
 });
 
 test('explicit URL columns still take precedence over account defaults', async () => {
@@ -476,7 +475,7 @@ test('explicit URL columns still take precedence over account defaults', async (
     await startScouting();
     openColumns();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save as default' })));
-    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith('1', ['game_id']);
+    expect(updateScoutingReportHiddenColumns).toHaveBeenCalledWith(['game_id']);
 });
 
 test.each(['matchup', 'card'])('%s URL season retains precedence over the active-season default', async (tool) => {

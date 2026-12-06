@@ -32,6 +32,24 @@ test.each(['ADMIN', 'CONFERENCE_COMMISSIONER'])('%s can change the location', (r
     expect(screen.getByLabelText('Country').disabled).toBe(false);
 });
 
+test.each([
+    ['USER', ['name', 'capacity', 'dome_style']],
+    ['ADMIN', ['name', 'capacity', 'dome_style', 'city', 'state', 'country']],
+])('%s save payload carries the location fields only when allowed', async (role, expectedKeys) => {
+    localStorage.setItem('role', role);
+    const { updateStadium } = jest.requireMock('../../api/stadiumApi');
+    updateStadium.mockClear();
+    updateStadium.mockResolvedValue(stadium);
+    render(<StadiumDetails stadium={stadium} canEdit onSaved={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit details' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mosaic Field' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    await screen.findByText('Edit details');
+    expect(updateStadium).toHaveBeenCalledTimes(1);
+    const [, payload] = updateStadium.mock.calls[0];
+    expect(Object.keys(payload)).toEqual(expectedKeys);
+});
+
 test('details stay collapsed to a one-line summary until opened', () => {
     localStorage.setItem('role', 'USER');
     render(<StadiumDetails stadium={stadium} canEdit onSaved={() => {}} />);

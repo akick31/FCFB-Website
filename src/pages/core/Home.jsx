@@ -74,6 +74,7 @@ const Home = () => {
                 if (!active) {
                     return;
                 }
+                const loadedTeamsByName = Object.fromEntries(allTeams.map((team) => [team.name, team]));
                 setTeams(allTeams.filter((team) => team.active && isRealTeam(team)));
 
                 const seasonNumber = current ?? latest?.season_number ?? latest?.seasonNumber ?? null;
@@ -118,7 +119,7 @@ const Home = () => {
                             .forEach((entry) => {
                                 const homeWon = (entry.home_score || 0) > (entry.away_score || 0);
                                 const winner = homeWon ? entry.home_team : entry.away_team;
-                                const conference = teamsByName[winner]?.conference;
+                                const conference = loadedTeamsByName[winner]?.conference;
                                 if (conference) {
                                     champions[conference] = winner;
                                 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Alert, Box } from '@mui/material';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import useProfileAccount from '../../hooks/useProfileAccount';
@@ -22,13 +22,20 @@ import PastUsernamesRow from '../../components/user/PastUsernamesRow';
 const Profile = ({ user, setUser, setIsAuthenticated, setIsAdmin }) => {
     const teamsMap = useTeamsMap();
     const { mode, setMode } = useColorMode();
-    const { saveCoachName, saveUsername, saveEmail, savePassword, saveDelayOfGameWarningOptOut, handleLogout } =
-        useProfileAccount({
-            user,
-            setUser,
-            setIsAuthenticated,
-            setIsAdmin,
-        });
+    const {
+        saveCoachName,
+        saveUsername,
+        saveEmail,
+        savePassword,
+        saveDelayOfGameWarningOptOut,
+        handleLogout,
+        discordError,
+    } = useProfileAccount({
+        user,
+        setUser,
+        setIsAuthenticated,
+        setIsAdmin,
+    });
     useSeo({
         title: 'Profile | FCFB',
         description: 'Manage your Fake College Football account, settings, and API access.',
@@ -76,6 +83,11 @@ const Profile = ({ user, setUser, setIsAuthenticated, setIsAdmin }) => {
                         <PastUsernamesRow userId={user.id} />
                         <FieldRow label="Email" type="email" desc="Change your account email" onSave={saveEmail} />
                         <PasswordRow onSave={savePassword} />
+                        {discordError && (
+                            <Alert severity="warning" sx={{ px: 2, pt: '14px', fontSize: '0.8rem' }}>
+                                {discordError}
+                            </Alert>
+                        )}
                         <DiscordRow user={user} />
                         <Box sx={rowSx}>
                             <Box>
@@ -95,18 +107,24 @@ const Profile = ({ user, setUser, setIsAuthenticated, setIsAdmin }) => {
                                     <Box sx={lblSx}>Team appearance</Box>
                                     <Box sx={descSx}>Edit your uniform and home field</Box>
                                 </Box>
-                                <Box
-                                    component={Link}
-                                    to={`/team-appearance/${teamsMap[user.team]?.id}`}
-                                    sx={{
-                                        ...ctrlSx,
-                                        textDecoration: 'none',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                    }}
-                                >
-                                    Open editor
-                                </Box>
+                                {teamsMap[user.team]?.id ? (
+                                    <Box
+                                        component={Link}
+                                        to={`/team-appearance/${teamsMap[user.team].id}`}
+                                        sx={{
+                                            ...ctrlSx,
+                                            textDecoration: 'none',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        Open editor
+                                    </Box>
+                                ) : (
+                                    <Box component="button" type="button" disabled sx={ctrlSx}>
+                                        Open editor
+                                    </Box>
+                                )}
                             </Box>
                         )}
                     </Panel>

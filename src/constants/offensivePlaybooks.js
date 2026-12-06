@@ -1,6 +1,14 @@
-export const offensivePlaybooks = [
-    { value: 'AIR_RAID', label: 'Air Raid' },
-    { value: 'SPREAD', label: 'Spread' },
-    { value: 'PRO', label: 'Pro' },
-    { value: 'WEST_COAST', label: 'West Coast' },
-];
+import { OFFENSIVE_PLAYBOOKS } from './teamEnums';
+
+const PLAYBOOK_LABELS = {
+    FLEXBONE: 'Flexbone',
+    AIR_RAID: 'Air Raid',
+    PRO: 'Pro',
+    SPREAD: 'Spread',
+    WEST_COAST: 'West Coast',
+};
+
+export const offensivePlaybooks = OFFENSIVE_PLAYBOOKS.map((value) => ({
+    value,
+    label: PLAYBOOK_LABELS[value] || value,
+}));

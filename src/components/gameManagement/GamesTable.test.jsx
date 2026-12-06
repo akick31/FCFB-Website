@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import GamesTable from './GamesTable';
 
 jest.mock('../../hooks/useTeamsMap', () => ({
@@ -67,4 +67,16 @@ test('rows without a day, slot or weather leave the kickoff cell empty', () => {
     );
     expect(screen.queryByText('Saturday, 7:30 PM ET')).toBeNull();
     expect(screen.getByText('In Progress')).toBeTruthy();
+});
+
+test('the edit button passes the game id whether the row is camelCase or snake_case', () => {
+    const onEditGame = jest.fn();
+    const { rerender } = render(
+        <GamesTable {...props} onEditGame={onEditGame} games={[{ game_id: 17, home_team: 'A', away_team: 'B' }]} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+    expect(onEditGame).toHaveBeenLastCalledWith(17);
+    rerender(<GamesTable {...props} onEditGame={onEditGame} games={[{ gameId: 18, homeTeam: 'A', awayTeam: 'B' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+    expect(onEditGame).toHaveBeenLastCalledWith(18);
 });

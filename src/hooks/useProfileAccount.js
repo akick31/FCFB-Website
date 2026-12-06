@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     getUserById,
@@ -17,6 +17,7 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
     const mountRef = useRef(null);
     const userRef = useRef(user);
     userRef.current = user;
+    const [discordError, setDiscordError] = useState(null);
 
     useEffect(() => {
         const mount = { active: true };
@@ -29,6 +30,7 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
     useEffect(() => {
         const scope = { active: true };
         scopeRef.current = scope;
+        setDiscordError(null);
         return () => {
             scope.active = false;
         };
@@ -39,8 +41,8 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
             return;
         }
         const linked = searchParams.get('discordLinked');
-        const discordError = searchParams.get('discordError');
-        if (!linked && !discordError) {
+        const errorParam = searchParams.get('discordError');
+        if (!linked && !errorParam) {
             return;
         }
         let active = true;
@@ -58,6 +60,9 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
                 })
                 .catch(() => {});
         }
+        if (errorParam) {
+            setDiscordError(errorParam);
+        }
         const next = new URLSearchParams(searchParams);
         next.delete('discordLinked');
         next.delete('discordError');
@@ -65,7 +70,7 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
         return () => {
             active = false;
         };
-    }, [user?.id]);
+    }, [user?.id, searchParams]);
 
     const saveProfileChange = async (write, updates) => {
         const scope = scopeRef.current;
@@ -113,6 +118,7 @@ const useProfileAccount = ({ user, setUser, setIsAuthenticated, setIsAdmin }) =>
         savePassword,
         saveDelayOfGameWarningOptOut,
         handleLogout,
+        discordError,
     };
 };
 

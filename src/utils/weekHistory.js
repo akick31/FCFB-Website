@@ -1,5 +1,7 @@
 export const finalScore = (game) =>
-    game ? `${Math.max(game.home_score, game.away_score)}-${Math.min(game.home_score, game.away_score)}` : '';
+    game && game.home_score != null && game.away_score != null
+        ? `${Math.max(game.home_score, game.away_score)}-${Math.min(game.home_score, game.away_score)}`
+        : '';
 
 export const gamesById = (games) => Object.fromEntries((games || []).map((game) => [game.game_id, game]));
 
@@ -37,6 +39,9 @@ export const filterHistoryGames = (games, filter, highlights) => {
 };
 
 export const formatMinutes = (minutes) => {
+    if (!minutes) {
+        return null;
+    }
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
     return hours ? `${hours}h ${rest}m` : `${rest}m`;

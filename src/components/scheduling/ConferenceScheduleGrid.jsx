@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Box, CircularProgress, useMediaQuery } from '@mui/material';
 import { WarningAmber } from '@mui/icons-material';
 import PropTypes from 'prop-types';
@@ -66,6 +66,10 @@ const ConferenceScheduleGrid = ({
     const [dragSource, setDragSource] = useState(null);
     const [phoneTeam, setPhoneTeam] = useState('');
     const independent = selectedConference === 'FBS_INDEPENDENT';
+
+    useEffect(() => {
+        setPhoneTeam('');
+    }, [selectedConference]);
 
     const grid = useMemo(
         () => buildScheduleGrid(conferenceTeams, conferenceSchedule, allSeasonSchedule),

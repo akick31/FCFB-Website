@@ -53,7 +53,7 @@ const CoachEditDialog = ({ username, user: adminUser, onClose, onSaved }) => {
         const fetchData = async () => {
             try {
                 const [found, allTeams] = await Promise.all([
-                    getUserByUsernameOrCoachName(username).catch(() => null),
+                    getUserByUsernameOrCoachName(username),
                     getAllTeams().catch(() => []),
                 ]);
                 if (!scope.active) {

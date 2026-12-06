@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import React, { StrictMode } from 'react';
+import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Profile from './Profile';
 import { logout } from '../../api/authApi';
@@ -15,10 +16,11 @@ import {
 let mockParams;
 const mockSetParams = jest.fn();
 const mockNavigate = jest.fn();
+let mockTeamsMap = {};
 jest.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
     useSearchParams: () => [mockParams, mockSetParams],
-    Link: ({ children }) => <span>{children}</span>,
+    Link: ({ children, to }) => <span data-to={to}>{children}</span>,
 }));
 jest.mock('../../api/userApi', () => ({
     updateUsername: jest.fn(),
@@ -36,7 +38,7 @@ jest.mock('../../api/conferenceApi', () => ({ getConferences: jest.fn().mockReso
 jest.mock('../../hooks/useTeamsMap', () => ({
     isTeamsListLoading: () => false,
     ensureTeam: jest.fn(),
-    useTeamsMap: () => ({}),
+    useTeamsMap: () => mockTeamsMap,
 }));
 jest.mock('../../context/ColorModeContext', () => ({ useColorMode: () => ({ mode: 'dark', setMode: jest.fn() }) }));
 jest.mock('../../hooks/useSeo', () => ({ useSeo: () => {} }));
@@ -69,6 +71,7 @@ beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('token', 'synthetic-session');
     mockParams = new URLSearchParams();
+    mockTeamsMap = {};
     getUsernameHistory.mockResolvedValue([]);
 });
 
@@ -141,6 +144,50 @@ test('current Discord refresh retains its fields and refuses a deferred patch to
     const patch = setUser.mock.calls[0][0];
     expect(patch(alpha)).toEqual({ ...alpha, discord_id: 'synthetic-id', discord_tag: 'synthetic-tag' });
     expect(patch(beta)).toBe(beta);
+});
+
+test('a discord error routed after mount is surfaced without a remount', async () => {
+    const setUser = jest.fn();
+    const { rerender } = render(<Profile user={alpha} setUser={setUser} />);
+    mockParams = new URLSearchParams('discordError=link failed&keep=yes');
+    rerender(<Profile user={alpha} setUser={setUser} />);
+    await act(async () => {});
+    expect(screen.getByText('link failed')).toBeTruthy();
+    expect(mockSetParams.mock.calls[0][0].toString()).toBe('keep=yes');
+    expect(getUserById).not.toHaveBeenCalled();
+});
+
+test('an OAuth-return discord error is surfaced and stripped from the URL', async () => {
+    mockParams = new URLSearchParams('discordError=oauth failed');
+    render(<Profile user={alpha} setUser={jest.fn()} />);
+    await act(async () => {});
+    expect(screen.getByText('oauth failed')).toBeTruthy();
+    expect(mockSetParams.mock.calls[0][0].toString()).toBe('');
+});
+
+test('a mapped team gets a working appearance link', () => {
+    mockTeamsMap = { Wyoming: { id: 7 } };
+    render(<Profile user={{ ...alpha, team: 'Wyoming' }} setUser={jest.fn()} />);
+    const open = screen.getByText('Open editor');
+    expect(open).toHaveAttribute('data-to', '/team-appearance/7');
+});
+
+test('an unmapped team gets a disabled appearance button instead of a dead link', () => {
+    mockTeamsMap = {};
+    render(<Profile user={{ ...alpha, team: 'Wyoming' }} setUser={jest.fn()} />);
+    const open = screen.getByText('Open editor');
+    expect(open.tagName).toBe('BUTTON');
+    expect(open.disabled).toBe(true);
+});
+
+test('a discord error does not survive an account switch', async () => {
+    mockParams = new URLSearchParams('discordError=alpha failure');
+    const { rerender } = render(<Profile user={alpha} setUser={jest.fn()} />);
+    await act(async () => {});
+    expect(screen.getByText('alpha failure')).toBeTruthy();
+    mockParams = new URLSearchParams();
+    rerender(<Profile user={beta} setUser={jest.fn()} />);
+    expect(screen.queryByText('alpha failure')).toBeNull();
 });
 
 test('account switch replaces history and discards the previous account’s late history', async () => {

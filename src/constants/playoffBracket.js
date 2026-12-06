@@ -1,18 +1,6 @@
-export const CFP_LOGO_URL =
-    'https://cfbuniform.com/wp-content/uploads/2025/03/Logo_of_college_football_playoff.svg.png';
+export const CFP_LOGO_URL = '/playoff-placeholder.svg';
 
 export const R2_BYE_SEEDS = [1, 8, 4, 5, 3, 6, 2, 7];
-
-export const R1_GAMES = [
-    { highSeed: 16, lowSeed: 17 },
-    { highSeed: 9, lowSeed: 24 },
-    { highSeed: 13, lowSeed: 20 },
-    { highSeed: 12, lowSeed: 21 },
-    { highSeed: 14, lowSeed: 19 },
-    { highSeed: 11, lowSeed: 22 },
-    { highSeed: 15, lowSeed: 18 },
-    { highSeed: 10, lowSeed: 23 },
-];
 
 export const R2_OPPONENT_R1 = [
     { h: 16, l: 17 },
@@ -24,6 +12,8 @@ export const R2_OPPONENT_R1 = [
     { h: 15, l: 18 },
     { h: 10, l: 23 },
 ];
+
+export const R1_GAMES = R2_OPPONENT_R1.map(({ h, l }) => ({ highSeed: h, lowSeed: l }));
 
 export const QF_SEED_GROUPS = [
     [1, 16, 17, 8, 9, 24],

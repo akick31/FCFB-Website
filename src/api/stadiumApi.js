@@ -1,13 +1,12 @@
 import apiClient from './apiClient';
-
-const failure = (error, fallback) => new Error(error.response?.data?.error || fallback);
+import { apiFailure } from './apiFailure';
 
 export const getStadiums = async (includeInactive = false) => {
     try {
         const response = await apiClient.get('/stadium/all', { params: { includeInactive } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load stadiums');
+        throw apiFailure(error, 'Failed to load stadiums');
     }
 };
 
@@ -16,7 +15,7 @@ export const getStadiumById = async (id) => {
         const response = await apiClient.get('/stadium/by-id', { params: { id } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load stadium');
+        throw apiFailure(error, 'Failed to load stadium');
     }
 };
 
@@ -25,7 +24,7 @@ export const getStadium = async (name) => {
         const response = await apiClient.get('/stadium', { params: { name } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load stadium');
+        throw apiFailure(error, 'Failed to load stadium');
     }
 };
 
@@ -34,7 +33,7 @@ export const createStadium = async (body) => {
         const response = await apiClient.post('/stadium', body);
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to create stadium');
+        throw apiFailure(error, 'Failed to create stadium');
     }
 };
 
@@ -43,7 +42,7 @@ export const updateStadium = async (name, body) => {
         const response = await apiClient.put('/stadium', body, { params: { name } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to save stadium');
+        throw apiFailure(error, 'Failed to save stadium');
     }
 };
 
@@ -52,7 +51,7 @@ export const setStadiumActive = async (name, active) => {
         const response = await apiClient.put('/stadium/active', null, { params: { name, active } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to update stadium');
+        throw apiFailure(error, 'Failed to update stadium');
     }
 };
 
@@ -61,7 +60,7 @@ export const getStadiumHistory = async (name) => {
         const response = await apiClient.get('/stadium/history', { params: { name } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load stadium history');
+        throw apiFailure(error, 'Failed to load stadium history');
     }
 };
 
@@ -70,7 +69,7 @@ export const revertStadiumChange = async (id) => {
         const response = await apiClient.put('/stadium/history/revert', null, { params: { id } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to revert the stadium');
+        throw apiFailure(error, 'Failed to revert the stadium');
     }
 };
 
@@ -79,7 +78,7 @@ export const getStadiumGames = async (name) => {
         const response = await apiClient.get('/stadium/games', { params: { name } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load games at this stadium');
+        throw apiFailure(error, 'Failed to load games at this stadium');
     }
 };
 
@@ -88,7 +87,7 @@ export const getUpcomingStadiumGames = async (name) => {
         const response = await apiClient.get('/stadium/upcoming', { params: { name } });
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load upcoming games');
+        throw apiFailure(error, 'Failed to load upcoming games');
     }
 };
 
@@ -97,7 +96,7 @@ export const getCountries = async () => {
         const response = await apiClient.get('/stadium/countries');
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to load countries');
+        throw apiFailure(error, 'Failed to load countries');
     }
 };
 
@@ -106,7 +105,7 @@ export const assignTeamStadium = async (body) => {
         const response = await apiClient.put('/stadium/team', body);
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to change the team stadium');
+        throw apiFailure(error, 'Failed to change the team stadium');
     }
 };
 
@@ -115,7 +114,7 @@ export const assignGameStadium = async (body) => {
         const response = await apiClient.put('/stadium/game', body);
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to change the game stadium');
+        throw apiFailure(error, 'Failed to change the game stadium');
     }
 };
 
@@ -124,7 +123,7 @@ export const assignEventStadium = async (body) => {
         const response = await apiClient.put('/stadium/event', body);
         return response.data;
     } catch (error) {
-        throw failure(error, 'Failed to change the event stadium');
+        throw apiFailure(error, 'Failed to change the event stadium');
     }
 };
 
@@ -133,7 +132,7 @@ export const renderStadiumPreview = async (body) => {
         const response = await apiClient.post('/appearance-preview/stadium', body, { responseType: 'blob' });
         return URL.createObjectURL(response.data);
     } catch (error) {
-        throw failure(error, 'Failed to render the stadium preview');
+        throw apiFailure(error, 'Failed to render the stadium preview');
     }
 };
 
@@ -152,15 +151,34 @@ const loadGameField = async (gameId) => {
     };
 };
 
-export const getGameField = (gameId) => {
-    if (!gameFieldRequests.has(gameId)) {
-        const request = loadGameField(gameId).catch((error) => {
-            gameFieldRequests.delete(gameId);
-            throw failure(error, 'Failed to load the game field');
-        });
-        gameFieldRequests.set(gameId, request);
+export const getGameFieldPreview = (gameId) => {
+    const entry = gameFieldRequests.get(gameId);
+    if (entry) {
+        entry.refs += 1;
+        return entry.request;
     }
-    return gameFieldRequests.get(gameId);
+    const request = loadGameField(gameId).catch((error) => {
+        gameFieldRequests.delete(gameId);
+        throw apiFailure(error, 'Failed to load the game field');
+    });
+    gameFieldRequests.set(gameId, { request, refs: 1 });
+    return request;
+};
+
+export const releaseGameField = (gameId) => {
+    const entry = gameFieldRequests.get(gameId);
+    if (!entry) {
+        return;
+    }
+    entry.refs -= 1;
+    if (entry.refs > 0) {
+        return;
+    }
+    gameFieldRequests.delete(gameId);
+    entry.request.then(
+        (field) => URL.revokeObjectURL(field.url),
+        () => {}
+    );
 };
 
 const matchupPreviewRequests = new Map();
@@ -183,7 +201,7 @@ export const getMatchupPreview = (scheduleId, view) => {
     if (!matchupPreviewRequests.has(key)) {
         const request = loadMatchupPreview(scheduleId, view).catch((error) => {
             matchupPreviewRequests.delete(key);
-            throw failure(error, 'Failed to load the matchup preview');
+            throw apiFailure(error, 'Failed to load the matchup preview');
         });
         matchupPreviewRequests.set(key, request);
     }

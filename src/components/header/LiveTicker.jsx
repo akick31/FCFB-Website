@@ -16,10 +16,8 @@ const POLL_MS = 30000;
 const REGULAR_SEASON_MAX_WEEK = 13;
 
 const loadGames = async () => {
-    const [season, week] = await Promise.all([
-        getCurrentSeasonOrLatest().catch(() => null),
-        getCurrentWeekOrLatest().catch(() => null),
-    ]);
+    const week = await getCurrentWeekOrLatest().catch(() => null);
+    const season = await getCurrentSeasonOrLatest();
     if (season == null) {
         return [];
     }
@@ -143,7 +141,9 @@ const LiveTicker = () => {
                     }
                 },
                 POLL_MS,
-                () => {}
+                (error) => {
+                    console.error('Live ticker failed to load live games:', error);
+                }
             ),
         []
     );

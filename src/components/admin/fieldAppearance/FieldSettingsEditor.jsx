@@ -173,15 +173,15 @@ const FieldSettingsEditor = ({ sections, source, onSave, preview, aside, eventLo
         const half = preview.category === 'BOWL' ? 'bowl' : 'postseason';
         const timer = setTimeout(async () => {
             try {
-                const url = await renderPostseasonPreview({
+                const blob = await renderPostseasonPreview({
                     category: preview.category,
                     key: preview.key,
                     [half]: payloadFrom(sections, form),
                 });
                 if (cancelled) {
-                    URL.revokeObjectURL(url);
                     return;
                 }
+                const url = URL.createObjectURL(blob);
                 if (previewUrlRef.current) {
                     URL.revokeObjectURL(previewUrlRef.current);
                 }

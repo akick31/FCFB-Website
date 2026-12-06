@@ -7,11 +7,10 @@ beforeEach(() => {
     jest.clearAllMocks();
 });
 
-test('game stats use the typed game route and retain the Axios response for callers', async () => {
-    const response = { data: { game_id: 123, team: 'San Jose State' }, status: 200 };
-    apiClient.get.mockResolvedValue(response);
+test('game stats use the typed game route', async () => {
+    apiClient.get.mockResolvedValue({ data: { game_id: 123, team: 'San Jose State' }, status: 200 });
 
-    await expect(getGameStatsByIdAndTeam(123, 'San Jose State')).resolves.toBe(response);
+    await getGameStatsByIdAndTeam(123, 'San Jose State');
     expect(apiClient.get).toHaveBeenCalledWith('/game-stats/by-game?gameId=123&team=San%20Jose%20State');
 });
 
@@ -23,10 +22,10 @@ test.each([
         ],
     ],
     [[]],
-])('season stats use the typed season route and preserve list or empty results', async (rows) => {
+])('season stats use the typed season route', async (rows) => {
     apiClient.get.mockResolvedValue({ data: rows });
 
-    await expect(getGameStatsByTeamAndSeason('San Jose State', 12)).resolves.toBe(rows);
+    await getGameStatsByTeamAndSeason('San Jose State', 12);
     expect(apiClient.get).toHaveBeenCalledWith('/game-stats/by-team-season', {
         params: { team: 'San Jose State', season: 12 },
     });

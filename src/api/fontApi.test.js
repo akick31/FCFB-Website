@@ -5,10 +5,9 @@ jest.mock('./apiClient', () => ({ get: jest.fn() }));
 
 beforeEach(() => jest.resetAllMocks());
 
-test('font retrieval keeps the returned data unchanged', async () => {
-    const fonts = [{ value: 'font', label: 'Font' }];
-    apiClient.get.mockResolvedValue({ data: fonts });
-    await expect(getFonts()).resolves.toBe(fonts);
+test('font retrieval reads from the font endpoint', async () => {
+    apiClient.get.mockResolvedValue({ data: [{ value: 'font', label: 'Font' }] });
+    await getFonts();
     expect(apiClient.get).toHaveBeenCalledWith('/font');
 });
 

@@ -56,3 +56,18 @@ test('ranked losses open as a list with the final score', () => {
     expect(screen.getByRole('heading', { name: 'Ranked teams that lost' })).toBeTruthy();
     expect(screen.getByText('Duke, 24-21').closest('a').getAttribute('href')).toBe('/game-details/1');
 });
+
+test('a week without highlights renders empty highlight lists without throwing', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+        render(
+            <MemoryRouter>
+                <WeekReviewPanel week={{ games }} />
+            </MemoryRouter>
+        );
+        // Each empty highlight list renders its "None" label instead of a count button.
+        expect(screen.getAllByText('None').length).toBe(3);
+    } finally {
+        warn.mockRestore();
+    }
+});

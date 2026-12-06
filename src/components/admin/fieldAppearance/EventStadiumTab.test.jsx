@@ -16,11 +16,14 @@ jest.mock('../../stadium/StadiumPreview', () => ({
 }));
 jest.mock('../../stadium/StadiumEditDialog', () => ({
     __esModule: true,
-    default: ({ stadium, onClose }) => (
+    default: ({ stadium, onClose, onMoved }) => (
         <div>
             Editing {stadium.name}
             <button type="button" onClick={onClose}>
                 Done editing
+            </button>
+            <button type="button" onClick={() => onMoved('Renamed Bowl')}>
+                Rename to renamed bowl
             </button>
         </div>
     ),
@@ -95,4 +98,28 @@ test('cancelling the stadium creator assigns nothing', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create stadium' }));
     await act(async () => fireEvent.click(screen.getByText('Cancel creating')));
     expect(assignEventStadium).not.toHaveBeenCalled();
+});
+
+test('a failed rename surfaces the error and keeps the new name ready to retry', async () => {
+    getStadium.mockResolvedValue(stadiumFixture('Rose Bowl'));
+    assignEventStadium.mockRejectedValueOnce(new Error('rename failed'));
+    render(<EventStadiumTab category="BOWL" eventKey="Rose Bowl Game" venue="Rose Bowl" onChanged={() => {}} />);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Edit stadium' })));
+    expect(screen.getByText('Editing Rose Bowl')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Rename to renamed bowl' })));
+    expect(screen.getByText('rename failed')).toBeTruthy();
+    expect(assignEventStadium).toHaveBeenCalledWith({ category: 'BOWL', key: 'Rose Bowl Game', venue: 'Renamed Bowl' });
+    expect(screen.getByRole('button', { name: 'Use this stadium' }).disabled).toBe(false);
+});
+
+test('a failed assignment after creating a stadium surfaces the error and keeps it selected', async () => {
+    assignEventStadium.mockRejectedValueOnce(new Error('assign failed'));
+    render(<EventStadiumTab category="CCG" eventKey="SEC" venue={undefined} onChanged={() => {}} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Create stadium' }));
+    await act(async () => fireEvent.click(screen.getByText('Done designing Allegiant')));
+    expect(screen.getByText('assign failed')).toBeTruthy();
+    expect(assignEventStadium).toHaveBeenCalledWith({ category: 'CCG', key: 'SEC', venue: 'Allegiant Stadium' });
+    expect(screen.getByRole('button', { name: 'Use this stadium' }).disabled).toBe(false);
 });

@@ -235,7 +235,13 @@ const ConferenceGameDialogs = ({ editor, allTeams, teamsMap }) => {
                     >
                         Cancel
                     </Box>
-                    <Box component="button" type="button" onClick={handleAddGame} sx={primaryButtonSx}>
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={handleAddGame}
+                        disabled={scheduleLocked}
+                        sx={primaryButtonSx}
+                    >
                         Add Game
                     </Box>
                 </DialogActions>

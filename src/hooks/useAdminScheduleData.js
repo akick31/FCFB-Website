@@ -2,12 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
     getScheduleBySeason,
     getConferenceSchedule,
-    getConferenceRules,
     getScheduleBySeasonAndTeam,
     getPostseasonSchedule,
 } from '../api/scheduleApi';
-
-const DEFAULT_CONFERENCE_GAMES = 9;
 
 const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab }) => {
     const [allSeasonSchedule, setAllSeasonSchedule] = useState([]);
@@ -17,9 +14,6 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
     const [teamLoading, setTeamLoading] = useState(false);
     const [postseasonSchedule, setPostseasonSchedule] = useState([]);
     const [postseasonLoading, setPostseasonLoading] = useState(false);
-    const [numConferenceGames, setNumConferenceGames] = useState(DEFAULT_CONFERENCE_GAMES);
-    const [protectedRivalries, setProtectedRivalries] = useState([]);
-    const [divisions, setDivisions] = useState([]);
     const selectionRef = useRef({ season, selectedConference, selectedTeam, tab });
     const requestsRef = useRef({});
     const mountedRef = useRef(false);
@@ -39,14 +33,12 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
         }
         if (previous.selectedConference !== selectedConference) {
             requestsRef.current.conference?.abort();
-            requestsRef.current.rules?.abort();
         }
         if (previous.selectedTeam !== selectedTeam) {
             requestsRef.current.team?.abort();
         }
         if (previous.tab !== tab) {
             requestsRef.current.conference?.abort();
-            requestsRef.current.rules?.abort();
             requestsRef.current.team?.abort();
             requestsRef.current.postseason?.abort();
         }
@@ -61,7 +53,7 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
         const request = new AbortController();
         requestsRef.current[resource] = request;
         try {
-            const data = await load();
+            const data = await load(request.signal);
             if (!request.signal.aborted) {
                 onLoaded(data);
             }
@@ -84,7 +76,7 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
             }
             return loadResource(
                 'season',
-                () => getScheduleBySeason(currentSeason),
+                (signal) => getScheduleBySeason(currentSeason, signal),
                 (schedule) => setAllSeasonSchedule(schedule || []),
                 (error) => {
                     console.error(
@@ -110,34 +102,13 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
         setConfLoading(true);
         return loadResource(
             'conference',
-            () => getConferenceSchedule(selection.season, selection.selectedConference),
+            (signal) => getConferenceSchedule(selection.season, selection.selectedConference, signal),
             (schedule) => setConferenceSchedule(schedule || []),
             (error) => {
                 console.error('Error fetching conference schedule:', error);
                 setConferenceSchedule([]);
             },
             () => setConfLoading(false)
-        );
-    }, [loadResource]);
-
-    const loadConferenceRules = useCallback(() => {
-        const conference = selectionRef.current.selectedConference;
-        if (!conference) {
-            return;
-        }
-        const applyRules = (rules) => {
-            setNumConferenceGames(rules?.numConferenceGames || DEFAULT_CONFERENCE_GAMES);
-            setProtectedRivalries(rules?.protectedRivalries || []);
-            setDivisions(rules?.divisions || []);
-        };
-        return loadResource(
-            'rules',
-            () => getConferenceRules(conference),
-            applyRules,
-            (error) => {
-                console.error('Error loading conference rules:', error);
-                applyRules(null);
-            }
         );
     }, [loadResource]);
 
@@ -149,7 +120,7 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
         setTeamLoading(true);
         return loadResource(
             'team',
-            () => getScheduleBySeasonAndTeam(selection.season, selection.selectedTeam.name),
+            (signal) => getScheduleBySeasonAndTeam(selection.season, selection.selectedTeam.name, signal),
             (schedule) => setTeamFullSchedule((schedule || []).sort((a, b) => (a.week || 0) - (b.week || 0))),
             (error) => {
                 console.error('Error fetching schedule:', error);
@@ -179,6 +150,7 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
 
     useEffect(() => {
         if (season) {
+            setAllSeasonSchedule([]);
             refreshAllSeasonSchedule(true);
         }
     }, [season, refreshAllSeasonSchedule]);
@@ -186,9 +158,8 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
     useEffect(() => {
         if (season && selectedConference && tab === 'conference') {
             fetchConferenceSchedule();
-            loadConferenceRules();
         }
-    }, [season, selectedConference, tab, fetchConferenceSchedule, loadConferenceRules]);
+    }, [season, selectedConference, tab, fetchConferenceSchedule]);
 
     useEffect(() => {
         if (season && selectedTeam && tab === 'team') {
@@ -210,12 +181,6 @@ const useAdminScheduleData = ({ season, selectedConference, selectedTeam, tab })
         teamLoading,
         postseasonSchedule,
         postseasonLoading,
-        numConferenceGames,
-        setNumConferenceGames,
-        protectedRivalries,
-        setProtectedRivalries,
-        divisions,
-        setDivisions,
         refreshAllSeasonSchedule,
         fetchConferenceSchedule,
         fetchTeamSchedule,

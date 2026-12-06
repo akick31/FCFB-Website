@@ -15,7 +15,7 @@ const WeekReviewPanel = ({ week }) => {
 };
 
 WeekReviewPanel.propTypes = {
-    week: PropTypes.shape({ games: PropTypes.array.isRequired, highlights: PropTypes.object.isRequired }).isRequired,
+    week: PropTypes.shape({ games: PropTypes.array.isRequired }).isRequired,
 };
 
 export default WeekReviewPanel;

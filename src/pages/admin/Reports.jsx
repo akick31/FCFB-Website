@@ -343,7 +343,7 @@ const Reports = ({ user }) => {
     const delayPaging = usePagedRows(
         filteredUserDelayData,
         delayPageSize,
-        `${teamFilter}|${searchTerm}|${delayWeek}|${delaySortField}`
+        `${teamFilter}|${searchTerm}|${delayWeek}|${delaySortField}|${delaySeason}`
     );
 
     const handleDelaySort = (field) => {

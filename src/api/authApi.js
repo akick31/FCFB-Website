@@ -66,6 +66,13 @@ export const login = async (usernameOrEmail, password, setIsAuthenticated, setUs
         if (signal?.aborted || (currentToken && currentToken !== sessionToken)) {
             return;
         }
+        if (error.config) {
+            const status = error.response?.status;
+            const details = [error.message, error.code, status == null ? null : `HTTP ${status}`]
+                .filter(Boolean)
+                .join(', ');
+            console.error(`Login failed: ${details || 'unknown error'}`);
+        }
         if (error.response) {
             throw new Error(error.response.data.error || 'Login failed');
         }

@@ -145,3 +145,61 @@ test('a stadium opens by its id, and a name link is swapped for the id link', as
     await act(async () => {});
     expect(mockNavigate).toHaveBeenCalledWith('/stadium/17', { replace: true });
 });
+
+test('a slow earlier load is ignored once the route moved to a newer load', async () => {
+    let resolveFirst;
+    getStadium.mockReturnValueOnce(
+        new Promise((resolve) => {
+            resolveFirst = resolve;
+        })
+    );
+    const { rerender } = render(<StadiumPage />);
+    await act(async () => {});
+    expect(getStadium).toHaveBeenCalledWith('War Memorial Stadium');
+
+    mockRoute = { params: { id: '17' }, query: '' };
+    await act(async () => {
+        rerender(<StadiumPage />);
+    });
+    await act(async () => {});
+    expect(getStadiumById).toHaveBeenCalledWith('17');
+    expect(screen.getByText('War Memorial Stadium')).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await act(async () => {
+        resolveFirst({ ...stadium, id: 99, name: 'Stale Stadium' });
+    });
+    await act(async () => {});
+    expect(screen.getByText('War Memorial Stadium')).toBeTruthy();
+    expect(screen.queryByText('Stale Stadium')).toBeNull();
+    expect(getStadiumGames).toHaveBeenLastCalledWith('War Memorial Stadium');
+    expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test('a load failure without a server message shows the fallback error', async () => {
+    mockRoute = { params: { id: '17' }, query: '' };
+    getStadiumById.mockRejectedValueOnce(new Error());
+    render(<StadiumPage />);
+    await act(async () => {});
+    expect(screen.getByText('Failed to load stadium')).toBeTruthy();
+});
+
+test('a payload that omits the team, record and game lists still renders', async () => {
+    getStadium.mockResolvedValue({
+        name: 'Dud Stadium',
+        city: 'Nowhere',
+        state: 'XX',
+        country: 'United States',
+        capacity: 1000,
+        active: true,
+        bowls: [],
+        playoff_rounds: [],
+    });
+    getStadiumGames.mockResolvedValue({});
+    render(<StadiumPage />);
+    await act(async () => {});
+    expect(screen.getByText('Dud Stadium')).toBeTruthy();
+    expect(screen.getByText('Neutral site')).toBeTruthy();
+    expect(screen.getByText('Nowhere, XX')).toBeTruthy();
+    expect(screen.queryByText('Home of')).toBeNull();
+});

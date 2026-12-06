@@ -125,7 +125,7 @@ const GamesTable = ({ games, loading, currentPage, pageSize, totalGames, pageCou
                                     <Box
                                         component="button"
                                         type="button"
-                                        onClick={() => onEditGame(game.game_id)}
+                                        onClick={() => onEditGame(camelOrSnakeField(game, 'gameId', 'game_id'))}
                                         sx={compact(secondaryButtonSx)}
                                     >
                                         Edit

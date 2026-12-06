@@ -37,7 +37,7 @@ const useScoutingColumns = ({ setError }) => {
         setSavingColumns(true);
         setError('');
         try {
-            await updateScoutingReportHiddenColumns(loggedInUserId, hiddenColumns);
+            await updateScoutingReportHiddenColumns(hiddenColumns);
         } catch (err) {
             if (isCurrent()) {
                 setError(err.message);

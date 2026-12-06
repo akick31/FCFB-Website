@@ -100,3 +100,40 @@ test('stops refreshes after unmount while an earlier load is pending', async () 
     });
     expect(getCurrentSeasonOrLatest).toHaveBeenCalledTimes(1);
 });
+
+test('a failed season lookup logs the error instead of failing silently', async () => {
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        getCurrentSeasonOrLatest.mockRejectedValueOnce(new Error('Season unavailable'));
+        render(<LiveTicker />);
+        await act(async () => {});
+        expect(errorLog).toHaveBeenCalledWith('Live ticker failed to load live games:', expect.any(Error));
+    } finally {
+        errorLog.mockRestore();
+    }
+});
+
+test('a failed week lookup logs the error instead of failing silently', async () => {
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        getCurrentWeekOrLatest.mockRejectedValueOnce(new Error('Week unavailable'));
+        render(<LiveTicker />);
+        await act(async () => {});
+        expect(errorLog).toHaveBeenCalledWith('Live ticker failed to load live games:', expect.any(Error));
+    } finally {
+        errorLog.mockRestore();
+    }
+});
+
+test('failed game loads still degrade to an empty ticker without logging', async () => {
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        getFilteredGames.mockRejectedValue(new Error('Games unavailable'));
+        render(<LiveTicker />);
+        await act(async () => {});
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(errorLog).not.toHaveBeenCalled();
+    } finally {
+        errorLog.mockRestore();
+    }
+});

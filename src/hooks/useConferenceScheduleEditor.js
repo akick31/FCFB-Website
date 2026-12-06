@@ -21,7 +21,6 @@ const useConferenceScheduleEditor = ({ season, selectedConference, allTeams, tea
     const mountedRef = useRef(false);
     const conferenceRequestRef = useRef(0);
     const seasonRequestRef = useRef(0);
-    const loadersRef = useRef(null);
     const [numConferenceGames, setNumConferenceGames] = useState(DEFAULT_CONFERENCE_GAMES);
 
     const [addGameDialogOpen, setAddGameDialogOpen] = useState(false);
@@ -103,10 +102,6 @@ const useConferenceScheduleEditor = ({ season, selectedConference, allTeams, tea
             }
         }
     }, [enabled, season]);
-
-    useEffect(() => {
-        loadersRef.current = { refreshAllSeasonSchedule, fetchConferenceSchedule };
-    }, [refreshAllSeasonSchedule, fetchConferenceSchedule]);
 
     useEffect(() => {
         if (!enabled) {
@@ -197,8 +192,8 @@ const useConferenceScheduleEditor = ({ season, selectedConference, allTeams, tea
     }, [conferenceTeams, conferenceSchedule, numConferenceGames]);
 
     const refreshAfterChange = () => {
-        loadersRef.current.refreshAllSeasonSchedule();
-        loadersRef.current.fetchConferenceSchedule();
+        refreshAllSeasonSchedule();
+        fetchConferenceSchedule();
     };
 
     const handleEmptyCellClick = (teamName, weekNum) => {

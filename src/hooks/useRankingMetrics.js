@@ -10,6 +10,7 @@ import { RANKING_METRIC_TYPES, rankingMetricHigherIsBetter } from '../constants/
 
 const useRankingMetrics = () => {
     const [seasons, setSeasons] = useState([]);
+    const [seasonsError, setSeasonsError] = useState('');
     const [season, setSeason] = useState('');
     const [validWeeks, setValidWeeks] = useState([]);
     const [week, setWeek] = useState('');
@@ -81,11 +82,14 @@ const useRankingMetrics = () => {
                     ),
                 ].sort((a, b) => b - a);
                 setSeasons(seasonNumbers);
+                setSeasonsError('');
                 setSeason((current) => current || seasonNumbers[0] || '');
             })
-            .catch(() => {
+            .catch((error) => {
                 if (active) {
+                    console.error('Failed to load seasons:', error);
                     setSeasons([]);
+                    setSeasonsError('Could not load the available seasons. Reload to retry.');
                 }
             });
         return () => {
@@ -218,6 +222,7 @@ const useRankingMetrics = () => {
 
     return {
         seasons,
+        seasonsError,
         season,
         setSeason,
         validWeeks,

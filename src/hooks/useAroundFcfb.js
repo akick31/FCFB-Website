@@ -14,14 +14,23 @@ const useAroundFcfb = () => {
         let active = true;
         const load = async () => {
             const [season, rawWeek] = await Promise.all([
-                getCurrentSeason().catch(() => null),
-                getCurrentWeek().catch(() => null),
+                getCurrentSeason().catch((error) => {
+                    console.warn('Around FCFB: failed to load current season:', error);
+                    return null;
+                }),
+                getCurrentWeek().catch((error) => {
+                    console.warn('Around FCFB: failed to load current week:', error);
+                    return null;
+                }),
             ]);
             const current = weekNumber(rawWeek);
             if (!season || current == null) {
                 return;
             }
-            const loaded = await getHistoryWeek(season, current).catch(() => null);
+            const loaded = await getHistoryWeek(season, current).catch((error) => {
+                console.warn('Around FCFB: failed to load week history:', error);
+                return null;
+            });
             if (active && loaded) {
                 setWeek(loaded);
             }

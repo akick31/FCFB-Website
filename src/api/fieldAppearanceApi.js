@@ -1,20 +1,21 @@
 import apiClient from './apiClient';
+import { apiFailure } from './apiFailure';
 
-const fetchData = async (path, params, failure) => {
+const fetchData = async (path, params, fallback) => {
     try {
         const response = await apiClient.get(path, { params });
         return response.data;
     } catch (error) {
-        throw new Error(error.response?.data?.error || failure);
+        throw apiFailure(error, fallback);
     }
 };
 
-const saveData = async (path, params, body, failure) => {
+const saveData = async (path, params, body, fallback) => {
     try {
         const response = await apiClient.put(path, body, { params });
         return response.data;
     } catch (error) {
-        throw new Error(error.response?.data?.error || failure);
+        throw apiFailure(error, fallback);
     }
 };
 
@@ -45,12 +46,24 @@ export const updateConferenceChampionshipField = (conference, body) =>
         'Failed to save conference championship field'
     );
 
+const blobError = async (body) => {
+    if (!(body instanceof Blob)) {
+        return undefined;
+    }
+    try {
+        const parsed = JSON.parse(await body.text());
+        return typeof parsed.error === 'string' ? parsed.error : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
 export const renderPostseasonPreview = async (request) => {
     try {
         const response = await apiClient.post('/appearance-preview/postseason', request, { responseType: 'blob' });
-        return URL.createObjectURL(response.data);
+        return response.data;
     } catch (error) {
-        throw new Error(error.response?.data?.error || 'Failed to render preview');
+        throw new Error((await blobError(error.response?.data)) || 'Failed to render preview');
     }
 };
 

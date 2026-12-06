@@ -32,3 +32,14 @@ test('upsets carry the final score from their game', () => {
     expect(formatMinutes(150)).toBe('2h 30m');
     expect(formatMinutes(45)).toBe('45m');
 });
+
+test('a half-scored game shows no final score instead of coercing nulls to zero', () => {
+    expect(finalScore(game(1, { away_score: null }))).toBe('');
+    expect(withScores([{ game_id: 1 }], [game(1, { home_score: 7, away_score: null })])[0].score).toBe('');
+    expect(finalScore({ home_score: 7, away_score: 0 })).toBe('7-0');
+});
+
+test('formatMinutes returns null for missing durations', () => {
+    expect(formatMinutes(null)).toBeNull();
+    expect(formatMinutes(0)).toBeNull();
+});

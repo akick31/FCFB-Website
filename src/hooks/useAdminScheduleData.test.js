@@ -4,7 +4,6 @@ import useAdminScheduleData from './useAdminScheduleData';
 import {
     getScheduleBySeason,
     getConferenceSchedule,
-    getConferenceRules,
     getScheduleBySeasonAndTeam,
     getPostseasonSchedule,
 } from '../api/scheduleApi';
@@ -12,7 +11,6 @@ import {
 jest.mock('../api/scheduleApi', () => ({
     getScheduleBySeason: jest.fn(),
     getConferenceSchedule: jest.fn(),
-    getConferenceRules: jest.fn(),
     getScheduleBySeasonAndTeam: jest.fn(),
     getPostseasonSchedule: jest.fn(),
 }));
@@ -55,22 +53,12 @@ const cases = [
         [{ id: 'new' }],
         [{ id: 'old' }],
     ],
-    [
-        'rules',
-        getConferenceRules,
-        props,
-        { ...props, selectedConference: 'SEC' },
-        'numConferenceGames',
-        { numConferenceGames: 8 },
-        { numConferenceGames: 5 },
-    ],
 ];
 
 beforeEach(() => {
     jest.resetAllMocks();
     getScheduleBySeason.mockResolvedValue([]);
     getConferenceSchedule.mockResolvedValue([]);
-    getConferenceRules.mockResolvedValue({ numConferenceGames: 9, protectedRivalries: [], divisions: [] });
     getScheduleBySeasonAndTeam.mockResolvedValue([]);
     getPostseasonSchedule.mockResolvedValue([]);
 });
@@ -88,12 +76,11 @@ test.each(cases)(
         await act(async () => {
             rerender(nextProps);
         });
-        const expected = field === 'numConferenceGames' ? currentData.numConferenceGames : currentData;
-        expect(result.current[field]).toEqual(expected);
+        expect(result.current[field]).toEqual(currentData);
         await act(async () => {
             resolveOld(oldData);
         });
-        expect(result.current[field]).toEqual(expected);
+        expect(result.current[field]).toEqual(currentData);
     }
 );
 
@@ -132,24 +119,38 @@ test('callbacks captured before a season change refresh the current season', asy
     await act(async () => {
         await refresh();
     });
-    expect(getScheduleBySeason).toHaveBeenLastCalledWith(13);
+    const [seasonArg, signalArg] = getScheduleBySeason.mock.calls.at(-1);
+    expect(seasonArg).toBe(13);
+    expect(signalArg).toBeInstanceOf(AbortSignal);
 });
 
-test('keeps team schedule sorting and current conference rule values', async () => {
+test('clears the previous season schedule when the season changes', async () => {
+    let resolveSecond;
+    getScheduleBySeason.mockResolvedValueOnce([{ id: 'old-season' }]).mockReturnValueOnce(
+        new Promise((resolve) => {
+            resolveSecond = resolve;
+        })
+    );
+    const { result, rerender } = renderHook(useAdminScheduleData, { initialProps: props });
+    await act(async () => {});
+    expect(result.current.allSeasonSchedule).toEqual([{ id: 'old-season' }]);
+    await act(async () => {
+        rerender({ ...props, season: 13 });
+    });
+    expect(result.current.allSeasonSchedule).toEqual([]);
+    await act(async () => {
+        resolveSecond([{ id: 'new-season' }]);
+    });
+    expect(result.current.allSeasonSchedule).toEqual([{ id: 'new-season' }]);
+});
+
+test('keeps team schedule sorting across a tab change', async () => {
     getScheduleBySeasonAndTeam.mockResolvedValue([
         { id: 'late', week: 5 },
         { id: 'early', week: 1 },
     ]);
-    getConferenceRules.mockResolvedValue({
-        numConferenceGames: 8,
-        protectedRivalries: [{ team1: 'Home', team2: 'Away' }],
-        divisions: ['East', 'West'],
-    });
     const { result, rerender } = renderHook(useAdminScheduleData, { initialProps: props });
     await act(async () => {});
-    expect(result.current.numConferenceGames).toBe(8);
-    expect(result.current.divisions).toEqual(['East', 'West']);
-    expect(result.current.protectedRivalries).toEqual([{ team1: 'Home', team2: 'Away' }]);
     await act(async () => {
         rerender({ ...props, tab: 'team' });
     });

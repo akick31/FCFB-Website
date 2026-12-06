@@ -118,6 +118,19 @@ test('a failed write retains drafts and reports the existing error', async () =>
     expect(result.current.savingActive).toBe(false);
 });
 
+test('a failed reload after a successful save reports a reload error, not a save error', async () => {
+    onSaved.mockRejectedValueOnce(new Error('Reload failed'));
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = renderOverrides();
+    act(() => result.current.handleToggleActive(alpha));
+    await act(async () => result.current.handleSaveActive());
+    expect(updateTeam).toHaveBeenCalledWith({ ...alpha, active: true });
+    expect(onError).toHaveBeenLastCalledWith('Reload failed');
+    expect(result.current.savingActive).toBe(false);
+    expect(result.current.activeOverrides).toEqual({ Alpha: true });
+    spy.mockRestore();
+});
+
 test('completion after unmount does not refresh the page or report an error', async () => {
     let rejectWrite;
     updateTeam.mockReturnValueOnce(

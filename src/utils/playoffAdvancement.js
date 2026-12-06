@@ -5,9 +5,18 @@ import {
     ROUND_LABELS,
     playoffWeekForRound,
     CFP_LOGO_URL,
+    R2_BYE_SEEDS,
+    R2_OPPONENT_R1,
 } from '../constants/playoffBracket';
 
 const isPlaceholder = (teamName) => !teamName || teamName === 'TBD' || teamName === 'OPEN';
+
+const byeSeedOf = (homeSeed, awaySeed) => {
+    const index = R2_OPPONENT_R1.findIndex(
+        ({ h, l }) => (h === homeSeed && l === awaySeed) || (h === awaySeed && l === homeSeed)
+    );
+    return index === -1 ? null : R2_BYE_SEEDS[index];
+};
 
 const findSeedGroupGame = (games, seedGroups, winnerSeed) => {
     const groupSeeds = seedGroups.find((group) => group.includes(winnerSeed));
@@ -37,7 +46,7 @@ export const playoffAdvancement = (game, winner, schedule, season) => {
     const nextWeek = playoffWeekForRound(nextRound);
 
     if (currentRound === 1 && homeSeed) {
-        const byeSeed = 17 - homeSeed;
+        const byeSeed = byeSeedOf(homeSeed, awaySeed);
         const secondRoundPlaceholder = schedule.find((scheduledGame) => {
             const scheduledRound = camelOrSnakeField(scheduledGame, 'playoffRound', 'playoff_round');
             const scheduledHomeSeed = camelOrSnakeField(scheduledGame, 'playoffHomeSeed', 'playoff_home_seed');

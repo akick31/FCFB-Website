@@ -193,8 +193,10 @@ const useAddGameDialog = ({ season, scheduleLocked, teamMap, onSuccess, showSnac
         }
     };
 
+    const addGameBlocked = scheduleLocked && !POSTSEASON_GAME_TYPES.includes(addGameType);
+
     const handleAddGame = async () => {
-        if (scheduleLocked && !POSTSEASON_GAME_TYPES.includes(addGameType)) {
+        if (addGameBlocked) {
             return;
         }
         if (!addGameHome || !addGameAway) {
@@ -244,13 +246,7 @@ const useAddGameDialog = ({ season, scheduleLocked, teamMap, onSuccess, showSnac
                 playoffHomeSeed: addGameHomeSeed,
                 playoffAwaySeed: addGameAwaySeed,
                 postseasonGameName: addGameType === 'BOWL' ? addGameBowlName : null,
-                postseasonGameLogo:
-                    addGameType === 'BOWL' ||
-                    addGameType === 'PLAYOFFS' ||
-                    addGameType === 'CONFERENCE_CHAMPIONSHIP' ||
-                    addGameType === 'NATIONAL_CHAMPIONSHIP'
-                        ? addGameLogo
-                        : null,
+                postseasonGameLogo: POSTSEASON_GAME_TYPES.includes(addGameType) ? addGameLogo : null,
                 neutralSite: isNeutralSite,
                 venue: isNeutralSite ? addGameVenue.trim() : null,
             });
@@ -308,6 +304,7 @@ const useAddGameDialog = ({ season, scheduleLocked, teamMap, onSuccess, showSnac
         setAddGameVenue,
         isImplicitNeutralSite,
         isNeutralSite,
+        addGameBlocked,
         handleBowlNameBlur,
         handleHomeChange,
         handleAwayChange,

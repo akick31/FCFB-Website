@@ -135,7 +135,9 @@ const KickoffPlannerTab = ({ season, onShowSnackbar }) => {
                     setWeek((current) => current ?? weekNumber(raw));
                 }
             })
-            .catch(() => {});
+            .catch((err) => {
+                console.warn('Kickoff planner: failed to load the current week:', err);
+            });
         return () => {
             active = false;
         };

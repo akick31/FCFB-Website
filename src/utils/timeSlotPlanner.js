@@ -20,6 +20,18 @@ export const tvChannelLabel = (channel) => {
         .join(' ');
 };
 
+const zoneSuffix = (time) => {
+    const match = /([A-Z]{2})$/.exec(time);
+    if (!match) {
+        return null;
+    }
+    const token = match[1];
+    if (token === 'AM' || token === 'PM') {
+        return null;
+    }
+    return token;
+};
+
 export const sectionLabel = (row) => {
     const day = gameDayLabel(row.game_day);
     if (!day) {
@@ -31,7 +43,7 @@ export const sectionLabel = (row) => {
     }
     if (row.kickoff) {
         const time = String(row.kickoff).trim();
-        return `${day}, ${time.endsWith(' ET') ? time : `${time} ET`}`;
+        return `${day}, ${zoneSuffix(time) ? time : `${time} ET`}`;
     }
     return day;
 };
@@ -79,7 +91,10 @@ export const changedFields = (row) => {
         }
     }
     if (row.tv_channel && row.saved_tv_channel && row.tv_channel !== row.saved_tv_channel) {
-        changes.push({ field: 'tv', label: `TV: changed from ${row.saved_tv_channel}` });
+        changes.push({
+            field: 'tv',
+            label: `TV: changed from ${tvChannelLabel(row.saved_tv_channel) || row.saved_tv_channel}`,
+        });
     }
     return changes;
 };

@@ -92,12 +92,12 @@ test('initializes game reads with server season and week', async () => {
     expect(useFilteredGames).toHaveBeenLastCalledWith(12, 3, expect.any(Function), expect.any(Number));
 });
 
-test('default lookup failure surfaces the error without fabricating season and week', async () => {
+test('default lookup failure surfaces the error and falls back to the latest listed season', async () => {
     getCurrentSeasonOrLatest.mockRejectedValue(new Error('unavailable'));
     render(<GameManagement />, { wrapper: MemoryRouter });
     await act(async () => {});
     expect(screen.getByText('Failed to load current season/week')).toBeTruthy();
-    expect(useFilteredGames).toHaveBeenLastCalledWith(null, null, expect.any(Function), expect.any(Number));
+    expect(useFilteredGames).toHaveBeenLastCalledWith(12, undefined, expect.any(Function), expect.any(Number));
 });
 
 test('a pending season list cannot apply defaults after unmount', async () => {

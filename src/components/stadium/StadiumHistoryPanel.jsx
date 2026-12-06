@@ -68,7 +68,11 @@ const StadiumHistoryPanel = ({ stadium, canRevert, onReverted }) => {
             <Box component="h2" sx={{ m: '0 0 8px', fontSize: '1rem', fontWeight: 800 }}>
                 History
             </Box>
-            {error && <Box sx={{ color: 'var(--text-dim)', fontSize: '0.82rem' }}>Couldn&apos;t load the history.</Box>}
+            {error && (
+                <Box sx={{ color: 'var(--text-dim)', fontSize: '0.82rem' }}>
+                    Couldn&apos;t load the history: {error}.
+                </Box>
+            )}
             {!changes && !error && <CircularProgress size={20} />}
             {changes?.length === 0 && <Box sx={{ color: 'var(--text-dim)', fontSize: '0.82rem' }}>No changes yet.</Box>}
             {changes?.map((change) => (

@@ -9,8 +9,6 @@ import { camelOrSnakeField } from '../../utils/fieldHelper';
 import { resolveLogoUrl } from '../../utils/logoUrl';
 import { compact, secondaryButtonSx } from '../../styles/controls';
 
-const field = (game, camel, snake) => camelOrSnakeField(game, camel, snake);
-
 const Side = ({ name, won }) =>
     name && name !== 'TBD' ? (
         <TeamName name={name} sx={{ fontWeight: won ? 800 : 600 }} />
@@ -23,12 +21,15 @@ const Side = ({ name, won }) =>
 Side.propTypes = { name: PropTypes.string, won: PropTypes.bool };
 
 const resultOf = (game) => {
-    const homeScore = field(game, 'homeScore', 'home_score');
-    const awayScore = field(game, 'awayScore', 'away_score');
-    if (field(game, 'finished', 'finished')) {
+    const homeScore = camelOrSnakeField(game, 'homeScore', 'home_score');
+    const awayScore = camelOrSnakeField(game, 'awayScore', 'away_score');
+    if (camelOrSnakeField(game, 'finished', 'finished')) {
+        if (homeScore == null || awayScore == null) {
+            return 'Final';
+        }
         return `Final ${awayScore}-${homeScore}`;
     }
-    if (field(game, 'started', 'started')) {
+    if (camelOrSnakeField(game, 'started', 'started')) {
         return `Live ${awayScore ?? 0}-${homeScore ?? 0}`;
     }
     return 'Not started';
@@ -50,12 +51,12 @@ const PostseasonGamesTable = ({ games, nameOf, emptyText, onEdit, onDelete }) =>
                 <tbody>
                     {games.length === 0 && <TableMessageRow colSpan={5}>{emptyText}</TableMessageRow>}
                     {pageRows.map((game) => {
-                        const home = field(game, 'homeTeam', 'home_team');
-                        const away = field(game, 'awayTeam', 'away_team');
-                        const finished = field(game, 'finished', 'finished');
-                        const homeScore = field(game, 'homeScore', 'home_score');
-                        const awayScore = field(game, 'awayScore', 'away_score');
-                        const logo = field(game, 'postseasonGameLogo', 'postseason_game_logo');
+                        const home = camelOrSnakeField(game, 'homeTeam', 'home_team');
+                        const away = camelOrSnakeField(game, 'awayTeam', 'away_team');
+                        const finished = camelOrSnakeField(game, 'finished', 'finished');
+                        const homeScore = camelOrSnakeField(game, 'homeScore', 'home_score');
+                        const awayScore = camelOrSnakeField(game, 'awayScore', 'away_score');
+                        const logo = camelOrSnakeField(game, 'postseasonGameLogo', 'postseason_game_logo');
                         return (
                             <tr key={game.id}>
                                 <td className="lft stick">
@@ -86,7 +87,7 @@ const PostseasonGamesTable = ({ games, nameOf, emptyText, onEdit, onDelete }) =>
                                     {resultOf(game)}
                                 </td>
                                 <td className="lft" style={{ color: 'var(--text-muted)' }}>
-                                    {field(game, 'venue', 'venue') || '-'}
+                                    {camelOrSnakeField(game, 'venue', 'venue') || '-'}
                                 </td>
                                 <td>
                                     <Box sx={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>

@@ -25,6 +25,12 @@ const quarterMarks = [
     { index: 2, label: 'Q2' },
 ];
 
+// The exact `points` strings below are hand-derived from the chart's fixed
+// geometry (W=440, H=214 and the PAD_* constants in WinProbChart.jsx feed
+// xOf/yOf). They pin the layout down but are brittle: any change to the size,
+// padding, or cross-segment math rewrites every string. Kept intentionally to
+// catch accidental geometry drift, not because the numbers themselves matter.
+
 test('full render draws every play without a marker', () => {
     const { container } = render(
         <WinProbChart series={series} homeMark={homeMark} awayMark={awayMark} quarterMarks={quarterMarks} />

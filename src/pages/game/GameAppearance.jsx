@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Alert, CircularProgress } from '@mui/material';
-import PropTypes from 'prop-types';
 import { useParams, useNavigate } from 'react-router-dom';
 import PageWrap from '../../components/layout/PageWrap';
 import BackButton from '../../components/ui/BackButton';
@@ -143,7 +142,5 @@ const GameAppearance = () => {
         </PageWrap>
     );
 };
-
-GameAppearance.propTypes = { user: PropTypes.object };
 
 export default GameAppearance;

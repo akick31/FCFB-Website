@@ -55,6 +55,7 @@ const AddGameDialog = ({ open, onClose, dialog, allTeams, teamMap, teamWeekOccup
         setAddGameVenue,
         isImplicitNeutralSite,
         isNeutralSite,
+        addGameBlocked,
         handleBowlNameBlur,
         handleHomeChange,
         handleAwayChange,
@@ -422,7 +423,13 @@ const AddGameDialog = ({ open, onClose, dialog, allTeams, teamMap, teamWeekOccup
                 <Box component="button" type="button" onClick={onClose} sx={secondaryButtonSx}>
                     Cancel
                 </Box>
-                <Box component="button" type="button" onClick={handleAddGame} sx={primaryButtonSx}>
+                <Box
+                    component="button"
+                    type="button"
+                    onClick={handleAddGame}
+                    disabled={addGameBlocked}
+                    sx={primaryButtonSx}
+                >
                     Add Game
                 </Box>
             </DialogActions>

@@ -33,3 +33,13 @@ test('a stadium with nothing scheduled retires straight away', async () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Retire stadium' })));
     expect(setStadiumActive).toHaveBeenCalledWith('War Memorial Stadium', false);
 });
+
+test('a failed restore shows an error dialog, not the retire confirmation', async () => {
+    setStadiumActive.mockRejectedValue(new Error('restore failed'));
+    const restored = { name: 'War Memorial Stadium', active: false };
+    render(<RetireStadiumButton stadium={restored} onChanged={() => {}} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restore stadium' })));
+    expect(screen.getByText('restore failed')).toBeTruthy();
+    expect(screen.getByText('Could not restore the stadium')).toBeTruthy();
+    expect(screen.queryByText('Retire War Memorial Stadium?')).toBeNull();
+});

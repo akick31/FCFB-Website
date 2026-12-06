@@ -25,6 +25,11 @@ test('sectionLabel falls back to the row kickoff when the slot is unknown and dr
     expect(sectionLabel(row({ game_day: null }))).toBeNull();
 });
 
+test('sectionLabel keeps a zoned kickoff instead of appending another zone', () => {
+    expect(sectionLabel(row({ time_slot: 'CUSTOM', kickoff: '7:30 PM CT' }))).toBe('Saturday, 7:30 PM CT');
+    expect(sectionLabel(row({ time_slot: 'CUSTOM', kickoff: '7:30 PM ET' }))).toBe('Saturday, 7:30 PM ET');
+});
+
 test('groupKickoffs orders sections by day then by kickoff time', () => {
     const sections = groupKickoffs([
         row({ schedule_id: 1, game_day: 'SATURDAY', time_slot: 'PRIMETIME' }),
@@ -88,6 +93,12 @@ test('changedFields skips notes it cannot label with a saved value', () => {
     expect(changedFields(row({ time_slot: 'PRIMETIME', saved_time_slot: 'MYSTERY' }))).toEqual([]);
     expect(changedFields(row({ tv_channel: 'ABC', saved_tv_channel: 'ESPN' }))).toEqual([
         { field: 'tv', label: 'TV: changed from ESPN' },
+    ]);
+});
+
+test('changedFields labels TV channels through the display name, not the raw enum', () => {
+    expect(changedFields(row({ tv_channel: 'NBC', saved_tv_channel: 'ESPN_PLUS' }))).toEqual([
+        { field: 'tv', label: 'TV: changed from ESPN PLUS' },
     ]);
 });
 

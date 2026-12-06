@@ -27,7 +27,7 @@ import useValidateScheduleDialog from '../../hooks/useValidateScheduleDialog';
 import useScheduleLock from '../../hooks/useScheduleLock';
 import useAdminScheduleData from '../../hooks/useAdminScheduleData';
 import useConferenceGeneration from '../../hooks/useConferenceGeneration';
-import useConferenceRuleActions from '../../hooks/useConferenceRuleActions';
+import useConferenceRules from '../../hooks/useConferenceRules';
 const EXCLUDED_ADMIN_CONFERENCES = ['FBS_INDEPENDENT'];
 
 const Scheduling = () => {
@@ -73,12 +73,6 @@ const Scheduling = () => {
         teamLoading,
         postseasonSchedule,
         postseasonLoading,
-        numConferenceGames,
-        setNumConferenceGames,
-        protectedRivalries,
-        setProtectedRivalries,
-        divisions,
-        setDivisions,
         refreshAllSeasonSchedule,
         fetchConferenceSchedule,
         fetchTeamSchedule,
@@ -89,6 +83,23 @@ const Scheduling = () => {
     const showSnackbar = (message, severity = 'success') => {
         setSnackbar({ open: true, message, severity });
     };
+
+    const {
+        numConferenceGames,
+        setNumConferenceGames,
+        protectedRivalries,
+        divisions,
+        addRivalry,
+        removeRivalry,
+        updateRivalry,
+        toggleDivisions,
+        updateDivision,
+        handleSaveRules,
+    } = useConferenceRules({
+        code: selectedConference,
+        onError: (message) => message && showSnackbar(message, 'error'),
+        onSuccess: (message) => message && showSnackbar(message),
+    });
 
     const { generateDialogOpen, setGenerateDialogOpen, generationLoading, handleGenerateConferenceSchedule } =
         useConferenceGeneration({
@@ -103,16 +114,6 @@ const Scheduling = () => {
             fetchConferenceSchedule,
             refreshAllSeasonSchedule,
             isMountedRef,
-        });
-    const { addRivalry, removeRivalry, updateRivalry, toggleDivisions, updateDivision, handleSaveConferenceRules } =
-        useConferenceRuleActions({
-            selectedConference,
-            numConferenceGames,
-            protectedRivalries,
-            setProtectedRivalries,
-            divisions,
-            setDivisions,
-            showSnackbar,
         });
 
     const confLoading = conferenceLoading || generationLoading;
@@ -407,7 +408,7 @@ const Scheduling = () => {
                     onToggleDivisions={toggleDivisions}
                     onUpdateDivision={updateDivision}
                     hasGamesPlayed={hasGamesPlayed}
-                    onSaveConferenceRules={handleSaveConferenceRules}
+                    onSaveConferenceRules={handleSaveRules}
                 />
             )}
 

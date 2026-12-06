@@ -18,6 +18,7 @@ const SearchableSelect = ({ id, value, onChange, options, placeholder }) => {
     const [rect, setRect] = useState(null);
     const containerRef = useRef(null);
     const inputRef = useRef(null);
+    const chosenValueRef = useRef(null);
 
     useEffect(() => setQuery(value), [value]);
 
@@ -49,10 +50,13 @@ const SearchableSelect = ({ id, value, onChange, options, placeholder }) => {
         query ? options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase())) : options
     ).slice(0, 200);
 
-    const selected = options.find((option) => option.label === query);
+    const chosen =
+        chosenValueRef.current != null ? options.find((option) => option.value === chosenValueRef.current) : undefined;
+    const selected = chosen && chosen.label === query ? chosen : options.find((option) => option.label === query);
     const selectedTeams = selected ? teamsOf(selected) : [];
 
     const selectOption = (option) => {
+        chosenValueRef.current = option.value;
         setQuery(option.label);
         onChange(option.label);
         setOpen(false);

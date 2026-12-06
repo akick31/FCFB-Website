@@ -825,7 +825,7 @@ const endSummary = (title, backdrop, size, style, skyline, hasBoard, boardStyle)
                 .filter(Boolean)
                 .join(', '),
         ],
-        ['Stadium size', backdrop === 'NONE' ? '—' : `${size.toFixed(2)}x`],
+        ['Stadium size', backdrop === 'NONE' ? 'None' : `${size.toFixed(2)}x`],
         ['Distant scenery', skyline ? labelOf(SKYLINE_BACKDROPS, skyline) || skyline : 'Open sky'],
         ['Scoreboard', hasBoard ? labelOf(SCOREBOARD_STYLES, boardStyle) || 'Classic bulbs' : 'None'],
     ],
@@ -937,7 +937,7 @@ export const STADIUM_SECTIONS = [
                 label: 'Mount on pylons',
                 type: 'toggle',
                 showIf: (f) => leftJumbotronAllowed(f) && f.jumbotron_enabled && leftBackdrop(f) === 'CROWD',
-                help: 'Only applies over a Crowd backdrop — other backdrops always use pylons.',
+                help: 'Only applies over a Crowd backdrop. Other backdrops always use pylons.',
             },
             {
                 key: 'jumbotron_over_building',
@@ -1116,7 +1116,7 @@ export const STADIUM_SECTIONS = [
                     type: 'toggle',
                     showIf: (f) =>
                         rightJumbotronAllowed(f) && f.right_jumbotron_enabled && rightBackdrop(f) === 'CROWD',
-                    help: 'Only applies over a Crowd backdrop — other backdrops always use pylons.',
+                    help: 'Only applies over a Crowd backdrop. Other backdrops always use pylons.',
                 },
                 {
                     key: 'right_jumbotron_over_building',
@@ -1261,6 +1261,8 @@ export const payloadFrom = (sections, form) => {
                     payload[modeKey] = 'NUMBERS';
                 } else if (value === 'UPLOADED') {
                     payload[modeKey] = 'UPLOAD';
+                } else if (value === 'NONE') {
+                    return;
                 } else {
                     payload[modeKey] = 'MAIN';
                     payload[sourceKey] = value === 'SECONDARY' ? 'SECONDARY' : 'PRIMARY';

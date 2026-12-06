@@ -5,7 +5,6 @@ const DEFAULT_PAGE_SIZE = 15;
 
 const useFilteredGames = (initialSeason, initialWeek, onError, pageSize = DEFAULT_PAGE_SIZE) => {
     const pageSizeRef = useRef(pageSize);
-    pageSizeRef.current = pageSize;
     const [filters, setFilters] = useState({ season: null, week: null, gameType: null, gameStatus: null });
     const [filteredGames, setFilteredGames] = useState([]);
     const [gamesLoading, setGamesLoading] = useState(true);
@@ -19,7 +18,8 @@ const useFilteredGames = (initialSeason, initialWeek, onError, pageSize = DEFAUL
     useLayoutEffect(() => {
         selectionRef.current = { filters, page: currentPage };
         onErrorRef.current = onError;
-    }, [filters, currentPage, onError]);
+        pageSizeRef.current = pageSize;
+    }, [filters, currentPage, onError, pageSize]);
 
     useEffect(() => {
         mountedRef.current = true;

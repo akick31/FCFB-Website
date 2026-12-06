@@ -167,4 +167,4 @@ export const matchupLargestMargin = (matchups, side) => {
     return best;
 };
 
-export const formatWinPercentage = (value) => (value == null ? '-' : value.toFixed(3).replace(/^0/, ''));
+export const formatWinPercentage = (value) => (value == null ? '-' : value.toFixed(3));

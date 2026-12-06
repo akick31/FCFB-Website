@@ -164,3 +164,9 @@ test('a game without an ID keeps the existing missing-data fallback', async () =
     expect(getGameStatsByIdAndTeam).not.toHaveBeenCalled();
     expect(getPreviousPlay).not.toHaveBeenCalled();
 });
+
+test('an ongoing game with upset_alert set no longer shows an upset pill', async () => {
+    await open({ ...game, close_game: true, upset_alert: true });
+    expect(screen.getByText('Close')).toBeInTheDocument();
+    expect(screen.queryByText('Upset')).toBeNull();
+});

@@ -21,14 +21,7 @@ const readStoredMode = () => {
 };
 
 export const ColorModeProvider = ({ children }) => {
-    const [mode, setModeState] = useState('dark');
-
-    useEffect(() => {
-        const stored = readStoredMode();
-        if (stored) {
-            setModeState(stored);
-        }
-    }, []);
+    const [mode, setModeState] = useState(() => readStoredMode() || 'dark');
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', mode);

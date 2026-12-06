@@ -142,6 +142,43 @@ test('a malformed response rejects without exposing its token', async () => {
     }
 });
 
+test('a failed 401 login with a request config logs one credential-free diagnostic', async () => {
+    const logging = jest.spyOn(console, 'error').mockImplementation(() => {});
+    apiClient.post.mockRejectedValue({
+        config: { data: { password: 'secret' } },
+        message: 'Request aborted',
+        code: 'ERR_NETWORK',
+        response: { status: 401, data: { error: 'Bad credentials' } },
+    });
+    try {
+        await expect(startLogin()).rejects.toThrow('Bad credentials');
+        expect(logging).toHaveBeenCalledTimes(1);
+        expect(logging).toHaveBeenCalledWith('Login failed: Request aborted, ERR_NETWORK, HTTP 401');
+        expect(logging.mock.calls[0][0]).not.toContain('secret');
+    } finally {
+        logging.mockRestore();
+    }
+    expect(setIsAuthenticated).not.toHaveBeenCalled();
+});
+
+test('a failed network timeout login with a request config logs one credential-free diagnostic', async () => {
+    const logging = jest.spyOn(console, 'error').mockImplementation(() => {});
+    apiClient.post.mockRejectedValue({
+        config: { data: { password: 'secret' } },
+        message: 'timeout of 30000ms exceeded',
+        code: 'ECONNABORTED',
+    });
+    try {
+        await expect(startLogin()).rejects.toThrow('An unexpected error occurred during login');
+        expect(logging).toHaveBeenCalledTimes(1);
+        expect(logging).toHaveBeenCalledWith('Login failed: timeout of 30000ms exceeded, ECONNABORTED');
+        expect(logging.mock.calls[0][0]).not.toContain('secret');
+    } finally {
+        logging.mockRestore();
+    }
+    expect(setIsAuthenticated).not.toHaveBeenCalled();
+});
+
 test('a rejected login preserves its existing error message', async () => {
     apiClient.post.mockRejectedValue({ response: { data: { error: 'Invalid credentials' } } });
     await expect(startLogin()).rejects.toThrow('Invalid credentials');

@@ -10,10 +10,11 @@ export const getBowl = async (name) => {
     }
 };
 
-export const getScheduleBySeasonAndTeam = async (season, team) => {
+export const getScheduleBySeasonAndTeam = async (season, team, signal) => {
     try {
         const response = await apiClient.get('/schedule/season', {
             params: { season, team },
+            signal,
         });
         return response.data;
     } catch (error) {
@@ -25,9 +26,9 @@ export const getScheduleBySeasonAndTeam = async (season, team) => {
     }
 };
 
-export const getScheduleBySeason = async (season) => {
+export const getScheduleBySeason = async (season, signal) => {
     try {
-        const response = await apiClient.get('/schedule/season', { params: { season } });
+        const response = await apiClient.get('/schedule/season', { params: { season }, signal });
         return response.data;
     } catch (error) {
         console.error('Failed to fetch season schedule:');
@@ -64,10 +65,11 @@ export const validateSchedule = async (season) => {
     }
 };
 
-export const getConferenceSchedule = async (season, conference) => {
+export const getConferenceSchedule = async (season, conference, signal) => {
     try {
         const response = await apiClient.get('/schedule/conference', {
             params: { season, conference },
+            signal,
         });
         return response.data;
     } catch (error) {

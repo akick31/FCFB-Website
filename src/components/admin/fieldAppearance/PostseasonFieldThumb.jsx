@@ -35,10 +35,13 @@ const PostseasonFieldThumb = ({ category, keyName, label }) => {
         }
         let cancelled = false;
         renderPostseasonPreview({ category, key: keyName })
-            .then((loaded) => {
+            .then((blob) => {
                 if (cancelled) {
-                    URL.revokeObjectURL(loaded);
                     return;
+                }
+                const loaded = URL.createObjectURL(blob);
+                if (urlRef.current) {
+                    URL.revokeObjectURL(urlRef.current);
                 }
                 urlRef.current = loaded;
                 setUrl(loaded);

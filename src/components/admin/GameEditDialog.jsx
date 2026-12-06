@@ -41,6 +41,11 @@ const ctrlLiveSx = {
     color: 'var(--live)',
     '&:hover': { borderColor: 'var(--live)', color: 'var(--text)' },
 };
+
+const toSnakeKeys = (obj) =>
+    Object.fromEntries(
+        Object.entries(obj).map(([key, value]) => [key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), value])
+    );
 const SideField = ({ label, value, onChange, includeNone = false }) => (
     <FormField label={label}>
         <Box component="select" value={value ?? ''} onChange={(e) => onChange(e.target.value)} sx={selectSx}>
@@ -175,7 +180,7 @@ const GameEditDialog = ({ gameId, onClose }) => {
     };
 
     const handleSave = () =>
-        runGameAction(() => updateGame(game), 'Game updated successfully!', 'Failed to update game');
+        runGameAction(() => updateGame(toSnakeKeys(game)), 'Game updated successfully!', 'Failed to update game');
 
     const handleSaveWeather = () =>
         runGameAction(
@@ -669,8 +674,6 @@ const GameEditDialog = ({ gameId, onClose }) => {
                                 ['clockStopped', 'clock_stopped', 'Clock stopped'],
                                 ['closeGame', 'close_game', 'Close game'],
                                 ['closeGamePinged', 'close_game_pinged', 'Close game pinged'],
-                                ['upsetAlert', 'upset_alert', 'Upset alert'],
-                                ['upsetAlertPinged', 'upset_alert_pinged', 'Upset alert pinged'],
                             ].map(([camel, snake, label]) => (
                                 <Box key={camel} sx={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                                     <Toggle

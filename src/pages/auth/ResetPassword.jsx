@@ -62,7 +62,7 @@ const ResetPassword = () => {
         event.preventDefault();
 
         if (!passwordValid) {
-            setError('Password must be 8-255 characters with at least one special character.');
+            setError('Password must be 8-72 characters with at least one special character.');
             return;
         }
         if (newPassword !== confirmPassword) {
@@ -144,7 +144,7 @@ const ResetPassword = () => {
                             />
                             {!passwordValid && (
                                 <Box sx={{ mt: '6px', fontSize: '0.7rem', color: 'var(--live)' }}>
-                                    Must be 8-255 characters with at least one special character
+                                    Must be 8-72 characters with at least one special character
                                 </Box>
                             )}
                         </Box>

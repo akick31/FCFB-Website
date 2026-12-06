@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import PropTypes from 'prop-types';
 import Toggle from '../../ui/Toggle';
@@ -54,82 +54,102 @@ const TEAM_COLOR_PICKS = [
     { label: 'Tertiary', key: 'tertiary_color' },
 ];
 const WHITE = '#FFFFFF';
+const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/i;
 
-const ColorControl = ({ value, onChange, clearable, disabled, teamColors, resetColor }) => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Box
-                component="input"
-                type="color"
-                disabled={disabled}
-                value={value || '#000000'}
-                onChange={(event) => onChange(event.target.value.toUpperCase())}
-                sx={{
-                    width: 42,
-                    height: 38,
-                    p: '2px',
-                    border: '1px solid var(--line)',
-                    borderRadius: 'var(--r-sm)',
-                    background: 'var(--surface-2)',
-                    cursor: disabled ? 'default' : 'pointer',
-                    opacity: value ? 1 : 0.35,
-                }}
-            />
-            <Box
-                component="input"
-                disabled={disabled}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                placeholder={clearable ? 'Not set' : '#RRGGBB'}
-                sx={inputSx}
-            />
-            {clearable && value && !disabled && (
-                <Box component="button" type="button" onClick={() => onChange('')} sx={clearSx}>
-                    Clear
-                </Box>
-            )}
-        </Box>
-        {teamColors && (
-            <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {TEAM_COLOR_PICKS.map((pick) => (
-                    <Box
-                        key={pick.key}
-                        component="button"
-                        type="button"
-                        disabled={disabled || !teamColors[pick.key]}
-                        onClick={() => onChange((teamColors[pick.key] || '').toUpperCase())}
-                        sx={{ ...pickSx, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                    >
-                        <Box sx={swatchSx(teamColors[pick.key])} />
-                        {pick.label}
-                    </Box>
-                ))}
+const ColorControl = ({ value, onChange, clearable, disabled, teamColors, resetColor }) => {
+    const [invalid, setInvalid] = useState(false);
+
+    useEffect(() => {
+        setInvalid(false);
+    }, [value]);
+
+    const handleHexChange = (event) => {
+        const next = event.target.value;
+        if (next === '' || HEX_COLOR.test(next)) {
+            setInvalid(false);
+            onChange(next);
+        } else {
+            setInvalid(true);
+        }
+    };
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Box
-                    component="button"
-                    type="button"
+                    component="input"
+                    type="color"
                     disabled={disabled}
-                    onClick={() => onChange(WHITE)}
-                    sx={{ ...pickSx, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                >
-                    <Box sx={swatchSx(WHITE)} />
-                    White
-                </Box>
-                {resetColor && (
+                    value={value || '#000000'}
+                    onChange={(event) => onChange(event.target.value.toUpperCase())}
+                    sx={{
+                        width: 42,
+                        height: 38,
+                        p: '2px',
+                        border: '1px solid var(--line)',
+                        borderRadius: 'var(--r-sm)',
+                        background: 'var(--surface-2)',
+                        cursor: disabled ? 'default' : 'pointer',
+                        opacity: value ? 1 : 0.35,
+                    }}
+                />
+                <Box
+                    component="input"
+                    disabled={disabled}
+                    value={value}
+                    onChange={handleHexChange}
+                    placeholder={clearable ? 'Not set' : '#RRGGBB'}
+                    sx={inputSx}
+                />
+                {clearable && value && !disabled && (
+                    <Box component="button" type="button" onClick={() => onChange('')} sx={clearSx}>
+                        Clear
+                    </Box>
+                )}
+            </Box>
+            {invalid && <Box sx={{ color: 'var(--live)', fontSize: '0.7rem' }}>Use #RGB or #RRGGBB</Box>}
+            {teamColors && (
+                <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {TEAM_COLOR_PICKS.map((pick) => (
+                        <Box
+                            key={pick.key}
+                            component="button"
+                            type="button"
+                            disabled={disabled || !teamColors[pick.key]}
+                            onClick={() => onChange((teamColors[pick.key] || '').toUpperCase())}
+                            sx={{ ...pickSx, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                        >
+                            <Box sx={swatchSx(teamColors[pick.key])} />
+                            {pick.label}
+                        </Box>
+                    ))}
                     <Box
                         component="button"
                         type="button"
                         disabled={disabled}
-                        onClick={() => onChange(resetColor.toUpperCase())}
+                        onClick={() => onChange(WHITE)}
                         sx={{ ...pickSx, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                     >
-                        <Box sx={swatchSx(resetColor)} />
-                        Default
+                        <Box sx={swatchSx(WHITE)} />
+                        White
                     </Box>
-                )}
-            </Box>
-        )}
-    </Box>
-);
+                    {resetColor && (
+                        <Box
+                            component="button"
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => onChange(resetColor.toUpperCase())}
+                            sx={{ ...pickSx, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                        >
+                            <Box sx={swatchSx(resetColor)} />
+                            Default
+                        </Box>
+                    )}
+                </Box>
+            )}
+        </Box>
+    );
+};
 
 ColorControl.propTypes = {
     value: PropTypes.string.isRequired,
